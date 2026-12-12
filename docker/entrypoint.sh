@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+: "${APP_KEY:?Define APP_KEY sin regenerarla en cada arranque}"
+: "${DB_HOST:?Define DB_HOST para este entorno}"
+: "${DB_DATABASE:?Define DB_DATABASE para este entorno}"
+: "${DB_USERNAME:?Define DB_USERNAME para este entorno}"
+: "${DB_PASSWORD:?Define DB_PASSWORD para este entorno}"
+export PORT="${PORT:-8080}"
+case "$PORT" in
+    ''|*[!0-9]*) echo 'PORT debe ser un número.' >&2; exit 1 ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+    echo 'PORT fuera de rango.' >&2
+    exit 1
+fi
+
+printf 'Listen 0.0.0.0:%s\n' "$PORT" > /etc/apache2/ports.conf
+su -s /bin/sh www-data -c 'php artisan config:cache'
+# Las migraciones se ejecutan explícitamente antes de habilitar el tráfico.
+exec "$@"

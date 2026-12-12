@@ -1,0 +1,35 @@
+main { max-width: 880px; margin: 40px auto; padding: 24px; }
+.eyebrow { color: #525d70; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; }
+.connection { margin: 24px 0; padding: 16px; border: 2px solid #697586; border-radius: 10px; background: white; }
+.connection h2 { margin-top: 0; font-size: 1.2rem; }
+.success { border-color: #16804a; }
+.error { border-color: #b42318; }
+button { padding: 11px 16px; border: 1px solid #223b71; border-radius: 7px; background: #223b71; color: white; font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #b46000; outline-offset: 3px; }
+button:disabled { opacity: .55; cursor: default; }
+.secondary { background: white; color: #223b71; }
+.portal { margin-top: 32px; border-top: 1px solid #697586; padding-top: 16px; }
+form { display: grid; gap: 16px; margin-top: 16px; }
+fieldset { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+label { display: grid; gap: 6px; }
+input, textarea, select { width: 100%; min-width: 0; font: inherit; padding: 10px; border: 1px solid #697586; border-radius: 6px; background: white; color: #182230; }
+textarea { resize: vertical; }
+[aria-invalid="true"] { border-color: #b42318; }
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.toolbar h3 { margin-right: auto; }
+.toolbar label { min-width: 220px; }
+.campaigns { padding: 0; list-style: none; }
+.campaigns li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.badge { display: inline-block; border-radius: 6px; padding: 4px 8px; background: #e1e8f5; color: #223b71; }
+[role="alert"] { color: #a31810; font-weight: 600; }
+.success-message { color: #116337; }
+.card { margin-top: 24px; padding: 24px; background: white; border: 1px solid #697586; border-radius: 10px; }
+.description, .history p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.history { padding-left: 24px; }
+.history li { padding: 8px 0; border-bottom: 1px solid #d8dfe9; }
+time { display: block; font-size: .9rem; color: #525d70; }
+@media (max-width: 560px) { main { margin: 12px auto; padding: 16px; } .card { padding: 16px; } .toolbar label { min-width: 0; width: 100%; } }
+.security-panel { margin: 1.5rem 0; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
+.two-factor-qr { display: block; width: 192px; height: 192px; background: white; margin: 1rem 0; }
+.recovery-codes { font-family: monospace; overflow-wrap: anywhere; }
