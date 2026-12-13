@@ -46,3 +46,7 @@ compose.render-test.yaml
 scripts/configure-render-test.ps1
 scripts/render-fixtures.php
 scripts/test-render.mjs
+scripts/configure-embedded-demo.ps1
+scripts/check-embedded-demo.php
+scripts/test-embedded-demo.ps1
+render.yaml

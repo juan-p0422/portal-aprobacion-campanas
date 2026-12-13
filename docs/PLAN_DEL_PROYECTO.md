@@ -28,7 +28,8 @@ Las reglas de acceso y de transición se validan en la API; React muestra las ac
 | 7. Revisión final y entrevista | Inventario con líneas verificadas, cinco recorridos, demo y mejoras; compilación y pruebas | Completada: guía final y verificaciones separadas para XAMPP/Docker; Render pendiente |
 
 El orden es una propuesta actualizable; no autoriza ejecutar todas las etapas.
-El paso 6 documenta variables y migraciones para Render; falta elegir y comprobar una instancia externa.
+Plan vigente para la demo: un Web Service Free Docker con MariaDB interna y datos efímeros.
+Se cancela el requisito de Aiven/base externa. XAMPP y el Compose con volumen siguen disponibles.
 No se crearán servicios externos ni se compartirán credenciales sin autorización.
 
 ## Reglas de implementación y datos
@@ -54,15 +55,16 @@ Paso 3 completado: API del flujo y eventos atómicos; repetir una aprobación da
 Paso 4 completado: formularios, filtro, carga, errores e historial actualizado sin recargar.
 Paso 5 completado: Fortify 1.45.0, pantalla de seguridad y recuperación. Falta escanear con un teléfono real.
 Paso 6 completado: Compose aislado de XAMPP, volumen de datos y Dockerfile de producción.
-La guía de Docker/Render documenta la conexión externa; no se crearon ni contrataron servicios.
+La guía de Docker/Render documenta la demo Free interna; no se crearon ni contrataron servicios.
 Paso 7 completado: revisión del código, guía final, guion de tres minutos y comprobaciones disponibles.
-La contratación, el despliegue y la comprobación real de Render siguen pendientes de autorización.
+El despliegue y la comprobación real de Render siguen pendientes de autorización.
 
-Preparación adicional de Render: recarga HTML de React, cookies Secure por defecto, migración
-opcional antes del arranque para una sola instancia sin pre-deploy y ensayo HTTP de producción
-en una base/volumen exclusivos. DESPLIEGUE_RENDER.md detalla Git Provider para repositorios
-privados/públicos, variables, CA y pasos por plan. No se cambió la visibilidad del repositorio.
-Pendientes de producción: alta inicial segura de cuentas, proveedor externo, TLS/HTTPS y respaldos.
+Preparación vigente de Render: render.yaml define un solo Web Service Free, sin discos ni servicios
+adicionales. La etapa final del Dockerfile incluye MariaDB, arranque limitado, migraciones normales
+y datos ficticios solo si la base está vacía; conserva usuarios, roles, contraseñas e historial existentes.
+Las pruebas usan dos contenedores nuevos sin volúmenes y 512 MB; también comprueban 2FA y reinicio.
+Las modificaciones y el alta de 2FA se pierden al recrear la instancia de Render; no se alojan datos reales.
+Pendientes: creación autorizada del servicio, HTTPS real, cuotas Free y autenticador físico.
 
-Antes de desplegar: actualizar MariaDB a una serie mantenida y revisar soporte de PHP/Laravel.
+La demo usa MariaDB 10.11 mantenida; revisa soporte de PHP/Laravel antes del despliegue real.
 La base de XAMPP se usa únicamente como entorno local.

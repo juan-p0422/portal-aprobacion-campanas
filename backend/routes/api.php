@@ -3,11 +3,13 @@
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\CampaignStatusController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\SessionController;
 use App\Http\Middleware\EnsureAgencyTwoFactor;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
+Route::get('/ready', ReadinessController::class);
 
 Route::get('/user', [SessionController::class, 'show'])->middleware('auth:sanctum');
 

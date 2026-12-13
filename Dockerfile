@@ -40,3 +40,20 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD php -r 'exit(@file_get_contents("http://127.0.0.1:".getenv("PORT")."/up") === false ? 1 : 0);'
 ENTRYPOINT ["portal-entrypoint"]
 CMD ["apache2-foreground"]
+
+FROM production AS render-demo
+RUN apt-get update && apt-get install -y --no-install-recommends mariadb-server mariadb-client \
+    && rm -rf /var/lib/apt/lists/* /var/lib/mysql \
+    && mkdir -p /var/lib/mysql /run/mysqld \
+    && chown mysql:mysql /var/lib/mysql /run/mysqld
+COPY docker/mariadb-demo.cnf /etc/mysql/portal-demo.cnf
+COPY docker/apache-demo.conf /etc/apache2/conf-enabled/portal-demo.conf
+COPY docker/initialize-database.php /usr/local/lib/portal/initialize-database.php
+COPY --chmod=755 docker/demo-entrypoint.sh /usr/local/bin/portal-demo-entrypoint
+ENV DEMO_EMBEDDED_DATABASE=true DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 \
+    DB_DATABASE=portal_campanas_demo DB_USERNAME=portal_demo DB_URL="" DB_SOCKET="" \
+    MYSQL_ATTR_SSL_CA="" RUN_MIGRATIONS_ON_START=false
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD php -r 'exit(@file_get_contents("http://127.0.0.1:".getenv("PORT")."/api/ready") === false ? 1 : 0);'
+ENTRYPOINT ["portal-demo-entrypoint"]
+CMD ["apache2-foreground"]

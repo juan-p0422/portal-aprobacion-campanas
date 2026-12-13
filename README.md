@@ -77,8 +77,8 @@ Están implementados login/logout, 2FA activable de Agencia, permisos de ambos r
 filtro/paginación, alta/edición, revisión, cambios, reenvío, aprobación e historial transaccional.
 Docker Compose es una segunda opción local, documentada en [Docker y Render](docs/DOCKER_Y_RENDER.md).
 
-Quedan pendientes el despliegue real en Render, conexión TLS a una base externa y restauración
-verificada de respaldos. También falta validar el autenticador en un teléfono real y automatizar
+Quedan pendientes el despliegue real de la demo Free en Render y la comprobación de HTTPS público.
+La demo reúne React, Laravel y MariaDB en un contenedor efímero: recrearlo pierde cambios y 2FA. También falta validar el autenticador en un teléfono real y automatizar
 la prueba E2E del navegador. No hay adjuntos, notificaciones ni autoguardado en esta versión.
 La preparación del commit no publica el proyecto ni crea servicios externos.
 
@@ -751,34 +751,42 @@ Abre [http://localhost:18080](http://localhost:18080). No se publica el puerto d
 El archivo privado .env.docker conserva APP_KEY y claves aleatorias; no lo compartas.
 Para cuentas ficticias, configura DEMO_PASSWORD en privado y ejecuta el seeder como explica
 [Docker y preparación para Render](docs/DOCKER_Y_RENDER.md). Ahí se detallan persistencia,
-puertos, migraciones, variables y certificado TLS para una base MySQL/MariaDB externa.
+puertos, migraciones y variables del Compose local. Para Render rige el plan Free descrito abajo.
 El Dockerfile sirve React y Laravel desde el mismo origen, sin Vite en ejecución.
 
-La preparación actual está en [Despliegue en Render](docs/DESPLIEGUE_RENDER.md): configuración
-del servicio Docker, conexión de repositorio privado o público mediante Git Provider, variables
-HTTPS, DB externa persistente y migraciones con o sin pre-deploy. No hay servicios creados.
-El repositorio actual conserva la visibilidad pública autorizada; este paso no la modifica.
+La demo actual de [Render Free](docs/DESPLIEGUE_RENDER.md) usa un único Web Service Docker
+con React, Laravel y MariaDB internos, sin Aiven, base externa ni disco persistente. render.yaml
+no crea servicios adicionales. Su health check /api/ready consulta MariaDB sin exponer detalles.
+El repositorio conserva su visibilidad pública; aquí no se cambia ni se publica el nuevo commit.
 
-Para ensayar la imagen de producción sin tocar XAMPP ni el Compose habitual:
+**La demo es efímera:** una recarga conserva el historial, pero recrear/reiniciar la instancia en
+Render pierde campañas modificadas, sesiones y alta de 2FA. Se reconstruyen solo cuentas/campañas
+ficticias iniciales con claves privadas de Render. XAMPP conserva su base local independiente.
+
+Ensayo reproducible sin Compose ni preparación manual de MariaDB:
 
 ```powershell
-./scripts/configure-render-test.ps1
-docker compose -f compose.render-test.yaml --env-file .env.render-test up -d --build --wait
-Get-Content scripts/render-fixtures.php -Raw | docker compose -f compose.render-test.yaml --env-file .env.render-test exec -T app php
-node --env-file=.env.render-test scripts/test-render.mjs
-docker compose -f compose.render-test.yaml --env-file .env.render-test stop
+./scripts/configure-embedded-demo.ps1
+docker build -t portal-campanas:free-demo .
+./scripts/test-embedded-demo.ps1
 ```
 
-Usa una base y un volumen exclusivos de pruebas; no publica puerto de DB. La navegación directa
-a /campanas devuelve React, mientras que /api conserva las respuestas de Laravel. La interfaz
-actual no selecciona un detalle por URL. El ensayo HTTP cubre login y el ciclo de aprobación;
-HTTPS externo, la app autenticadora física y el alta inicial de cuentas productivas quedan pendientes.
+El generador conserva .env.demo-test si ya existe y no muestra claves. La prueba crea dos
+contenedores limpios con 512 MB, comprueba cuentas distintas, flujo completo y 2FA, y los deja
+detenidos sin borrar sus capas. No publica 3306 ni reinicia tablas de XAMPP. El seeder de esta
+etapa solo carga una base vacía; repetirlo conserva contraseñas, permisos, historial y 2FA.
+
+Resultados actuales: imagen construida y recorridos HTTP pasados en ambos contenedores; React
+lint/build, formato PHP y 41 pruebas/341 aserciones de Laravel en la base exclusiva de pruebas.
+No se creó un servicio ni se hizo push. Pendientes: Render real, HTTPS y autenticador físico.
+
+Los siguientes resultados del paso 6 son históricos, anteriores al cambio de plan:
 
 Se comprobaron build real, migraciones normales, HTTP/cookies/CSRF, aislamiento del Cliente,
 persistencia tras recrear contenedores y PORT=10000 con proxy HTTPS simulado.
 También pasaron 39 pruebas/335 aserciones, lint/build y formato PHP. XAMPP conservó sus datos.
 La guía registra las líneas de los archivos añadidos. No se crearon servicios ni se publicó nada.
-Pendientes: conexión/TLS con proveedor externo, HTTPS real y respaldo/restauración antes de desplegar.
+El plan vigente cancela la base externa; el ensayo Free y sus límites están en DESPLIEGUE_RENDER.md.
 
 Pregunta: ¿por qué el volumen no reemplaza una copia de seguridad?
 Respuesta: conserva datos al recrear contenedores, pero un borrado o corrupción también persiste;
@@ -797,8 +805,8 @@ en XAMPP y Compose, además de las respuestas HTTP de React, proxy y salud. No s
 migraciones ni semillas sobre las bases del portal. Cada base conservó 3 usuarios, 3 campañas y 5 eventos.
 Las pruebas que reinician tablas siguen limitadas a portal_campanas_testing y portal_tests.
 
-Pendientes para Render: proveedor/base externos, TLS/HTTPS reales, dominio, pre-deploy y restauración
-comprobada de respaldos. No se crearon servicios ni se publicó el repositorio o la aplicación.
+Pendientes vigentes: desplegar la demo Free y comprobar dominio/HTTPS. Una versión con datos
+persistentes requerirá otro plan de arquitectura; la demo actual acepta su pérdida al recrearse. No se crearon servicios ni se publicó el repositorio o la aplicación.
 El guion es reproducible; no se ejecutó una nueva demo desde el navegador ni se escaneó un QR en este paso.
 
 ## Revisión local antes de preparar el primer commit

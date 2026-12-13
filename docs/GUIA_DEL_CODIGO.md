@@ -31,10 +31,10 @@ junto con Laravel en un mismo origen; no se ejecuta Vite ni su proxy en producci
 | --- | --- | --- |
 | XAMPP | 127.0.0.1:3306, MariaDB 10.4.32 | backend/.env, base existente portal_campanas |
 | Compose | database:3306, MariaDB 10.11.20 | .env.docker y volumen portal-campanas-docker_database_data |
-| Render previsto | DNS/puerto del proveedor externo | Variables privadas, CA TLS y base externa dedicada |
+| Demo Render Free | 127.0.0.1:3306, MariaDB 10.11 en el mismo contenedor | Variables privadas, DB efímera y reconstrucción ficticia al recrear |
 
 127.0.0.1 desde un contenedor identifica ese contenedor. database es el nombre DNS del servicio Compose;
-no existe como dirección del proveedor externo. La conexión PDO sigue siendo mysql en los tres casos.
+no se usa en la demo de un contenedor, que comparte loopback con MariaDB. PDO sigue siendo mysql.
 El puerto publicado por Compose es solo HTTP: localhost:18080 → app:8080. La DB no publica puerto.
 
 | Estado persistido | Etiqueta | Transición permitida |
@@ -89,11 +89,11 @@ Los lockfiles son generados: se explica qué fijan, sin atribuirnos el código d
 | `backend/app/Models/CampaignHistory.php` | P, 1–21 | 10 campos asignables; 12–20 belongsTo de campaña y actor; no endpoint para editar eventos. |
 | `backend/app/Policies/CampaignPolicy.php` | P, 1–53 | 10–25 lectura; 27–45 creación/edición/delete sin endpoint/envío; 47–52 decisión del Cliente asignado. |
 | `backend/app/Providers/AppServiceProvider.php` | A, 1–18 | 12–17 desactiva rutas automáticas Fortify y registra respuestas JSON. |
-| `backend/routes/api.php` | P, 1–23 | 10 salud pública; 12 perfil autenticado; 14–23 clientes/campañas con sesión y comprobación 2FA. |
+| `backend/routes/api.php` | P, 1–25 | 11 salud; 12 disponibilidad mínima; 14 perfil autenticado; 16–25 clientes/campañas con sesión y comprobación 2FA. |
 | `backend/routes/web.php` | A, 1–31 | 11–15 login/reto/cancelación/logout; 17–27 seguridad con contraseña reciente; 29–31 bienvenida generada. |
 | `backend/bootstrap/app.php` | A, 1–19 | 8–12 registra rutas; 14–15 activa SPA stateful; 17–18 evita persistir code/recovery_code como old input. |
 | `backend/config/database.php` | A, 1–174 | 19 conexión mysql por defecto; 45–63 DB_* y CA PDO; conserva otros drivers del esqueleto sin activarlos. |
-| `backend/config/demo.php` | P, 1–5 | 3–5 lee DEMO_PASSWORD para datos ficticios, sin guardar la clave en el código. |
+| `backend/config/demo.php` | P, 1–9 | 4 conserva DEMO_PASSWORD local; 5 habilitación explícita de demo interna; 6–8 lee claves separadas sin valores en código. |
 | `backend/config/fortify.php` | P, 1–14 | 6–12 guard/email/sin vistas/limitador; 13 activa 2FA con confirmación y contraseña reciente. |
 | `backend/config/trustedproxy.php` | P, 1–6 | 3–6 proxies vacíos por defecto; variable explícita para el borde HTTPS de producción. |
 | `backend/.env.example` | A, 1–31 | 1–13 aplicación/log; 15–22 mysql; 24–28 servicios locales; 30–31 Sanctum/demo. Solo valores de ejemplo. |
@@ -118,28 +118,39 @@ Los lockfiles son generados: se explica qué fijan, sin atribuirnos el código d
 | `backend/tests/Feature/DemoSeederTest.php` | P, 1–32 | 16–31 verifica repetición sin duplicados ni reemplazo de hashes de cuentas existentes. |
 | `backend/tests/Feature/TwoFactorTest.php` | P, 1–191 | 16 origen SPA; 24–67 fixtures privados; 69 reto; 88 activación; 110 recuperación; 123 rol; 141 sesión vieja; 152 gestión; 169 límite; 183 CSRF. |
 | `backend/tests/Feature/TrustedProxyTest.php` | P, 1–30 | 11–15 ruta solo de prueba; 17–22 rechazo local de HTTPS falsificado; 24–29 confianza explícita. |
-| `Dockerfile` | P, 1–42 | 2–7 frontend; 9–19 PHP/Apache y grupo 1000; 21–27 dependencias; 29–33 producción, cookies Secure y migración desactivada por defecto; 34–42 artefactos, permisos y arranque. |
+| `Dockerfile` | P, 1–59 | 2–27 compilación y dependencias; 29–42 production conservada para Compose; 44–55 render-demo con MariaDB y configuración interna; 56–59 salud SQL y arranque supervisado. |
 | `compose.yaml` | P, 1–60 | 1 proyecto; 4–38 app/puerto/variables/dependencia; 40–57 DB/healthcheck; 59–60 volumen nombrado. |
 | `docker/apache.conf` | P, 1–28 | 1–3 PORT/public/índice; 4–13 fallback solo para navegación HTML; 14–18 permisos/htaccess; 19–21 ocultos denegados; 22–28 logs y datos del servidor. |
 | `docker/php.ini` | P, 1–5 | 1–3 oculta errores/versión y registra errores; 4–5 OPcache para imagen inmutable. |
 | `docker/entrypoint.sh` | P, 1–31 | 4–9 variables obligatorias; 10–17 puerto válido; 19–20 Listen y config:cache de runtime; 22–30 migración optativa solo antes de Apache; 31 exec. |
 | `scripts/configure-docker.ps1` | P, 1–23 | 1–7 conserva archivo existente; 9–15 aleatoriedad del sistema; 17–23 genera entorno privado sin imprimirlo. |
 | `.env.docker.example` | P, 1–6 | 1–6 puerto HTTP y valores privados vacíos, separados de XAMPP. |
-| `.env.production.example` | P, 1–31 | 1–7 aplicación/PORT; 8–18 DB externa/CA; 19–29 sesión segura/cache/logs/proxy; 30–31 migración desactivada por defecto. Secretos vacíos. |
-| `.dockerignore` | P, 1–48 | 1–6 entornos/dependencias/logs; 7–13 storage/cache/tests/bases; 14–15 documentación; 16–44 material privado y salidas locales; 45–48 ensayo fuera del contexto. |
+| `.env.production.example` | P, 1–36 | 1–7 producción/PORT/clave vacía; 8–23 DB interna y tres contraseñas demo vacías; 24–36 cookies HTTPS, caché y proxy. No es el .env de XAMPP. |
+| `.dockerignore` | P, 1–52 | 1–44 secretos, dependencias, datos locales y documentación fuera del contexto; 45–52 ensayos y Blueprint excluidos de la imagen. |
 | `.gitignore` | P, 1–49 | 1–7 entornos privados excluidos y plantillas permitidas, incluido el ensayo; 8–13 dependencias/compilados/logs; 15–49 claves, respaldos y salidas locales. |
 | `.env.render-test.example` | P, 1–6 | Puerto local y claves vacías; el helper completa únicamente el archivo privado ignorado. |
 | `compose.render-test.yaml` | P, 1–54 | 1 proyecto aislado; 5–9 imagen/puerto loopback; 11–31 producción sobre DB exclusiva, Secure desactivado solo para HTTP local; 32–34 espera de salud; 36–54 MariaDB sin puerto público y volumen separado. |
 | `scripts/configure-render-test.ps1` | P, 1–24 | 1–7 conserva entorno existente; 9–15 genera aleatoriedad; 17–24 completa cuatro claves, guarda UTF-8 y no las imprime. |
 | `scripts/render-fixtures.php` | P, 1–41 | 7–9 arranca Laravel del contenedor; 11–19 comprueba base/usuario reales antes de escribir; 21–29 clave y cuentas ficticias; 30–40 rechaza cuentas ajenas y crea fixtures en transacción; 41 confirmación sin datos privados. |
-| `scripts/test-render.mjs` | P, 1–108 | 4–25 verifica entorno, puerto del contenedor y DB exclusiva; 27–47 cliente HTTP con cookies/CSRF; 49–54 login; 56–71 salud/SPA/errores/CSRF; 73–108 roles y flujo hasta aprobación única/logout. |
-| `docs/DESPLIEGUE_RENDER.md` | P, 1–248 | Arquitectura, Git Provider privado/público, variables/CA, migraciones por plan, validación futura y ensayo reproducible; identifica límites sin crear servicios. |
+| `scripts/test-render.mjs` | P, 1–161 | 4–35 guardas de contenedor/puerto/DB; 37–57 cliente cookies/CSRF; 59–64 login; 66–82 salud/SPA/errores; 84–115 flujo y permisos; 116–138 2FA/logout; 139–161 reinicio con comparación del dominio. |
+| `docs/DESPLIEGUE_RENDER.md` | P, 1–178 | Plan vigente Free, pérdida de datos, arranque interno, secretos, Blueprint futuro, dos contenedores de ensayo y resultados. |
 | `.gitattributes` | P, 1–1 | 1 mantiene LF en scripts sh para Linux aunque se trabaje en Windows. |
-| `README.md` | P, 1–810 | Requisitos, arranque, endpoints, ejemplos y resultados por etapa; bloque final del paso 7 describe esta revisión. |
-| `docs/DOCKER_Y_RENDER.md` | P, 1–247 | 9–25 conexiones; 27–118 Compose/persistencia; 120–143 imagen; 145–224 Render/TLS/migraciones; 226–247 resultado/limitaciones. |
-| `docs/PLAN_DEL_PROYECTO.md` | P, 1–68 | 8 alcance; 22–28 etapas; 40–46 preservación/documentación; 50–59 estado final y autorización pendiente de despliegue. |
+| `README.md` | P, 1–818 | Requisitos, arranque, endpoints, ejemplos y resultados por etapa; bloque final del paso 7 describe esta revisión. |
+| `docs/DOCKER_Y_RENDER.md` | P, 1–154 | Conexiones locales y Compose con volumen; sección final distingue production de render-demo y remite al plan Free vigente. |
+| `docs/PLAN_DEL_PROYECTO.md` | P, 1–70 | Etapas implementadas y plan vigente de demo Free con MariaDB interna; conserva XAMPP y marca despliegue real pendiente. |
 | `docs/REVISION_ANTES_DEL_COMMIT.md` | P, 1–114 | Revisión local; rutas/líneas/tipos sin valores, objetos/referencias internas sin commit, comprobaciones y lista de archivos editados. |
-| `docs/GUIA_DEL_CODIGO.md` | P, 1–819 | Guía final; inventario, cuatro preguntas, cinco recorridos, entrevista, demo, mejoras y evidencia. |
+| `docs/GUIA_DEL_CODIGO.md` | P, 1–868 | Guía final; inventario, cuatro preguntas, cinco recorridos, entrevista, demo, mejoras y evidencia. |
+| `backend/app/Http/Controllers/ReadinessController.php` | P, 1–22 | 12–20 SELECT 1, JSON mínimo 200 o 503 sin detalle privado. |
+| `backend/tests/Feature/ReadinessTest.php` | P, 1–22 | 12–16 éxito y JSON exacto; 18–22 error SQL simulado con respuesta 503 sin excepción. |
+| `backend/database/seeders/EmbeddedDemoSeeder.php` | P, 1–62 | 16–22 verifica modo/entorno y DB/cuenta reales; 24–28 conserva una base usada; 30–40 valida claves y crea usuarios; 42–61 campañas e historial en una transacción. |
+| `docker/demo-entrypoint.sh` | P, 1–58 | 5 errores seguros; 8–17 cierre/señales; 19–31 validación; 33–45 inicialización y espera limitada; 46–50 usuario/migración/seed; 52–58 supervisa ambos procesos. |
+| `docker/initialize-database.php` | P, 1–29 | 5–14 valida conexión y contraseña; 15–23 root por socket crea base/usuario limitados si faltan; 25 prueba login de aplicación; 26–29 fallo sin SQL privado. |
+| `docker/mariadb-demo.cnf` | P, 1–24 | 2–9 proceso mysql, datadir/socket y bind solo loopback; 10–13 logs de consultas desactivados y utf8mb4; 14–24 límites de memoria/conexiones y log interno. |
+| `docker/apache-demo.conf` | P, 1–8 | 2–7 limita workers prefork para compartir 512 MB con MariaDB. |
+| `render.yaml` | P, 1–35 | 1–10 único Web Service Docker Free, auto-deploy off y health /api/ready; 12–35 variables, secretos sync:false y cookies HTTPS; sin disco ni otros servicios. |
+| `scripts/configure-embedded-demo.ps1` | P, 1–27 | 1–9 puerto y conservación del archivo privado; 10–21 secretos aleatorios y plantilla; 22–27 solo loopback de ensayo, guardado UTF-8 sin mostrarlos. |
+| `scripts/test-embedded-demo.ps1` | P, 1–41 | 6–15 entorno y dos contenedores nuevos de 512 MB sin volúmenes; 17–26 espera disponibilidad; 27–34 datos/HTTP/idempotencia; 38–41 detiene sin borrar. |
+| `scripts/check-embedded-demo.php` | P, 1–52 | 11–19 arranque y guarda de base exclusiva; 20–31 aserciones de demo nueva o 2FA confirmado; 32–38 denegación de privilegios globales; 39–51 huellas en memoria y repetición del seeder. |
 
 ### Archivos generados que seguimos usando
 
@@ -250,7 +261,7 @@ Las referencias cortas remiten al archivo único de ese nombre en el inventario.
 - **¿Por qué existe?** Serializar y cifrar son tareas distintas. Hidden evita sacar al cliente hashes, tokens y textos cifrados que no necesita.
 - **¿Qué pasaría si la quito?** Sin hidden podrían aparecer esos campos en JSON. Sin hashed, una escritura propia que asigne contraseña en claro podría almacenarla sin hash. No agregamos cast encrypted al secreto porque Fortify ya lo cifra.
 
-### 9. Autenticación y autorización — routes/api.php:14 y CampaignPolicy.php:15–25,47–52
+### 9. Autenticación y autorización — routes/api.php:16 y CampaignPolicy.php:15–25,47–52
 
 - **¿Qué hace?** Primero exige sesión/factor y después comprueba creador o Cliente asignado. La línea 22 compara client_id con el usuario autenticado.
 - **¿De dónde viene el dato?** De la cookie de sesión validada y de agency_id/client_id/submitted_at leídos de campaigns.
@@ -331,7 +342,7 @@ Las referencias cortas remiten al archivo único de ese nombre en el inventario.
 
 - **¿Qué hace?** Vite lee API_PROXY_TARGET para reenviar; Laravel lee DB_CONNECTION/DB_* y el CA de PDO para su propia conexión.
 - **¿De dónde viene el dato?** De frontend/.env o defaults locales para el proxy; backend/.env en Windows o variables del proceso en contenedores para Laravel.
-- **¿Por qué existe?** Los componentes conservan /api relativo, y la misma API puede apuntar a XAMPP, database o el proveedor externo.
+- **¿Por qué existe?** Los componentes conservan /api relativo, y la misma API puede apuntar a XAMPP, database en Compose o MariaDB interna en la demo Free.
 - **¿Qué pasaría si la quito?** Sin proxy local /api iría a Vite y fallaría; sin configuración DB correcta puede aparecer connection refused/access denied. Tras cambiar entorno Laravel limpia config con config:clear o reconstruye config:cache al arrancar el contenedor.
 
 ### 21. Datos ficticios sin reemplazos — DatabaseSeeder.php:15–56 y UserFactory.php:18–28
@@ -410,7 +421,7 @@ mencionadas aquí están bajo backend/vendor/laravel/fortify/src; se leyeron, no
 8. **Recuperación y rechazo.** La solicitud oficial:72–85 compara recuperación. Su controlador TwoFactorAuthenticatedSessionController.php:56–65 reemplaza el código consumido o devuelve 422 si el factor es inválido. En fallo sigue sin autenticar. TwoFactorChallenge.jsx:21–24 muestra mensaje y limpia el input.
 9. **Sesión completa.** El controlador oficial:70–74 autentica, regenera sesión y resuelve nuestro contrato TwoFactorLoginResponse.php:13–15. Esa respuesta marca la sesión y llama SessionController.php:17–21 para devolver usuario/banderas sin campos sensibles.
 10. **Almacenamiento y JSON.** users aporta identidad, hash y textos 2FA cifrados. En XAMPP la sesión/caché activas son archivos; en Compose se escriben sessions y cache/cache_locks mediante Laravel. La cookie no convierte un dato del cliente en una identidad confiable: el servidor resuelve la sesión.
-11. **Render autorizado.** onAuthenticated de AuthPortal.jsx:15–18 guarda el perfil y :76–78 monta CampaignList. Cada petición de campañas vuelve a pasar por api.php:14 y EnsureAgencyTwoFactor.php:30, además de la política correspondiente.
+11. **Render autorizado.** onAuthenticated de AuthPortal.jsx:15–18 guarda el perfil y :76–78 monta CampaignList. Cada petición de campañas vuelve a pasar por api.php:16 y EnsureAgencyTwoFactor.php:30, además de la política correspondiente.
 
 Activar el factor es otro proceso: ajustes → contraseña reciente → TwoFactorController.php:17 genera
 mediante Fortify → :28 muestra SVG privado → :35 confirma mediante Fortify → :36 marca sesión.
@@ -424,13 +435,13 @@ Ejemplo reproducible: Aurora selecciona En revisión. La sesión puede ser de Cl
 
 1. **Select → estado.** CampaignList.jsx:118–123 llama changeFilter:101–109, fija filter, vuelve a page=1 y limpia detalle/formulario.
 2. **Estado → petición.** El efecto:20–33 construye page/status con URLSearchParams y request envía GET /api/campaigns?page=1&status=in_review. AbortController descarta la consulta anterior si cambia el filtro.
-3. **HTTP y autenticación.** api.js:11 envía cookies. Proxy local o Apache llegan a routes/api.php:14,16. Sanctum resuelve el usuario de sesión (users) y la barrera 2FA permite Clientes; no se toma identidad de la URL.
+3. **HTTP y autenticación.** api.js:11 envía cookies. Proxy local o Apache llegan a routes/api.php:16,16. Sanctum resuelve el usuario de sesión (users) y la barrera 2FA permite Clientes; no se toma identidad de la URL.
 4. **Rol y parámetro.** CampaignController.php:18 autoriza viewAny con CampaignPolicy.php:10–13. :19–21 solo acepta uno de los cuatro estados; otro valor produce 422.
 5. **Recorte de filas.** :24 llama Campaign.php:56–68. Para Aurora, la consulta incluye client_id del usuario, submitted_at no nulo y status distinto de draft. La Agencia utiliza agency_id propio.
 6. **Filtro y paginación SQL.** :25 agrega status=in_review y :27 ordena/pagina. Conceptualmente: WHERE client_id=? AND submitted_at IS NOT NULL AND status<>'draft' AND status=? ORDER BY id DESC. paginate obtiene también el total del mismo conjunto filtrado.
 7. **Relaciones y JSON.** :26 carga agency/client con id/name mediante consultas Eloquent a users; :23–27 devuelve data, total, last_page y metadatos. El listado no carga histories ni contraseñas.
 8. **JSON → render.** CampaignList.jsx:25 guarda result; :127–144 muestra carga, lista vacía o filas/páginas y usa campaignLabels.js:1–6 para etiquetas. Los errores pasan por api.js:17–27 y el catch:26–30.
-9. **Id directo sigue protegido.** Al pulsar un título, showCampaign:52–67 consulta /api/campaigns/{id}; api.php:17 llega a show:37–42, cuyo Gate:39 aplica view. CampaignPolicy.php:22 impide leer un client_id ajeno aunque se adivine el id.
+9. **Id directo sigue protegido.** Al pulsar un título, showCampaign:52–67 consulta /api/campaigns/{id}; api.php:19 llega a show:37–42, cuyo Gate:39 aplica view. CampaignPolicy.php:22 impide leer un client_id ajeno aunque se adivine el id.
 
 Pruebas: CampaignFilterTest.php:14–47 verifica filtro antes de paginar y rechazo de estado;
 CampaignAccessTest.php:25–49 y CampaignWorkflowTest.php:69–83 comprueban listado y acceso directo.
@@ -442,7 +453,7 @@ CampaignForm.jsx:36–39 creó el borrador: CampaignController.php:49–61 inser
 
 1. **Acción visible.** CampaignDetail.jsx:7–8 calcula editable; :33–38 muestra Enviar/Reenviar y llama onAction('submit'). El estado visible no concede el permiso.
 2. **HTTP.** CampaignList.jsx:78–86 bloquea controles con busy y hace POST /api/campaigns/{id}/submit. api.js aporta cookies/CSRF. No envía un status elegido por el usuario.
-3. **Ruta y usuario.** routes/api.php:14,20 exige sesión/factor y obtiene la campaña por route model binding. Un id inexistente produce 404 antes de la acción.
+3. **Ruta y usuario.** routes/api.php:16,20 exige sesión/factor y obtiene la campaña por route model binding. Un id inexistente produce 404 antes de la acción.
 4. **Destino fijado por el servidor.** CampaignStatusController.php:13–16 llama transition con habilidad submit, destino Campaign::IN_REVIEW y acción submitted.
 5. **Transacción y fila actual.** :33 abre la transacción; :34 hace SELECT por id FOR UPDATE. Una petición concurrente sobre la misma fila debe esperar.
 6. **Permiso bajo bloqueo.** :35 ejecuta Gate; CampaignPolicy.php:42–45 delega en update:32–35, que exige Agencia y agency_id propio. Un Cliente o Agencia ajena recibe 403.
@@ -459,7 +470,7 @@ Precondición: Cliente asignado, campaña in_review.
 
 1. **Texto → estado.** CampaignDetail.jsx:5 y :45–47 mantiene comment desde el textarea. :12–21 previene recarga, rechaza espacios vacíos y llama onAction('request-changes',{comment:comment.trim()}).
 2. **Petición JSON.** CampaignList.jsx:83–86 envía POST /api/campaigns/{id}/request-changes con comentario; request añade CSRF, cookies y Content-Type.
-3. **Middleware/binding.** routes/api.php:14,21 exige sesión/factor y resuelve la campaña. El usuario sigue viniendo de la sesión; no del cuerpo.
+3. **Middleware/binding.** routes/api.php:16,21 exige sesión/factor y resuelve la campaña. El usuario sigue viniendo de la sesión; no del cuerpo.
 4. **Autorizar antes de validar.** CampaignStatusController.php:20 llama Gate review; CampaignPolicy.php:49–51 exige Cliente, client_id propio y envío previo. Un Cliente ajeno obtiene 403 sin escribir.
 5. **Comentario obligatorio en Laravel.** :21 exige required/string/max:5000. Si falta, está vacío o solo tiene espacios, la validación devuelve 422. El middleware estándar recorta cadenas antes de validar; no se abre la transacción de transition.
 6. **Transición revalidada.** :23 fija destino changes_requested y entrega solo el comentario validado. :33–36 abre transacción, bloquea, reautoriza y exige estado actual in_review mediante canTransitionTo. La autorización se repite bajo bloqueo porque el binding fue anterior.
@@ -474,7 +485,7 @@ Pruebas: CampaignWorkflowTest.php:85–97 comprueba comentario ausente/vacío/es
 Precondición: Cliente asignado, campaña in_review. Este es el recorrido de aprobación línea por línea.
 
 1. **React.** CampaignDetail.jsx:9–10 comprueba rol/asignación/estado para mostrar :42, que llama onAction('approve'). CampaignList.jsx:78–86 fija busy y envía POST /api/campaigns/{id}/approve sin destino editable por el navegador.
-2. **Ruta.** routes/api.php:14 exige auth:sanctum y la barrera de factor; :22 dirige al método approve con la campaña resuelta por id. api.js:5–11 conserva CSRF y cookies.
+2. **Ruta.** routes/api.php:16 exige auth:sanctum y la barrera de factor; :22 dirige al método approve con la campaña resuelta por id. api.js:5–11 conserva CSRF y cookies.
 3. **Acción.** CampaignStatusController.php:26–28 selecciona review, Campaign::APPROVED y approved; :31 recibe esos parámetros en un método privado, no desde el JSON.
 4. **Línea 33: DB::transaction.** Laravel abre la unidad que debe confirmar o revertir estado e historial juntos.
 5. **Línea 34: lockForUpdate.** Relee campaigns por id y bloquea la fila. Es la versión actual, no el objeto de binding potencialmente viejo.
@@ -624,10 +635,10 @@ No hubo cambios funcionales; solo revisión y documentación. No se publicó rep
 
 ### Pendiente para Render y límites restantes
 
-Falta elegir/autorizar el proveedor y la base externa; confirmar puerto, CA y TLS negociado con Ssl_cipher;
-probar HTTPS/dominio real, cookies Secure y confianza del proxy; ejecutar migrate --force en un pre-deploy
-controlado con base/respaldo comprobados y verificar restauración. El pre-deploy depende del plan que
-se elija: DOCKER_Y_RENDER.md documenta las condiciones oficiales revisadas en el paso 6, sin contratarlo.
+El plan actual cancela la base externa y usa un Web Service Free con MariaDB interna. Falta
+crear el servicio cuando se autorice y comprobar HTTPS/dominio, cuotas y autenticador físico.
+No hay disco ni pre-deploy: el contenedor inicializa y migra su propia base efímera. Recrearlo
+pierde cambios y alta 2FA, como explica DESPLIEGUE_RENDER.md.
 El healthcheck /up no prueba DB/TLS; /api/health prueba conexión, no acredita por sí solo cifrado o políticas.
 
 No se hizo carga concurrente real, auditoría de paquetes del SO de la imagen ni prueba en teléfono físico.
@@ -692,128 +703,166 @@ la configuración global se conserva y no se publican referencias internas de Co
 
 La publicación del código se autorizó después de la revisión local. El repositorio es
 https://github.com/juan-p0422/portal-aprobacion-campanas. Se conserva la guía de estudio y sus ejemplos
-ficticios; el despliegue de la aplicación y la conexión externa de Render continúan pendientes.
+ficticios; el despliegue real de la demo Free en Render continúa pendiente.
 
-## Preparación adicional para Render: código y decisiones
+## Demo Free de un solo contenedor: revisión vigente
 
-Esta revisión conserva el frontend, los controladores, políticas y migraciones existentes.
-Los archivos editados y nuevos de infraestructura/documentación están incluidos en el inventario.
-El procedimiento operativo está en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md); no se añadió
-render.yaml porque todavía no se eligieron plan/región/proveedor y no se crean recursos aquí.
+El nuevo plan sustituye el requisito de base externa del commit 0614ce3. No requiere Aiven ni
+un servicio de DB adicional. XAMPP y el Compose con volumen conservan sus opciones anteriores.
+La etapa final render-demo arranca sin Compose y acepta perder su base al recrear la instancia.
+Los comandos reproducibles y variables están en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md).
 
-### 27. Recarga de React — docker/apache.conf:4–21
+### 27. Reutilización de la imagen y rutas — Dockerfile:29–59 y docker/apache.conf:4–21
 
-- **¿Qué hace?** 6–12 restringe el fallback a GET/HEAD con Accept: text/html, sin extensión,
-  fuera de api/sanctum/up/storage/assets y sin archivo/directorio físico. 13 sirve index.html;
-  19–21 mantiene denegados los archivos ocultos.
-- **¿De dónde viene el dato?** Del método, cabeceras y URI del navegador; el HTML procede del
-  dist que Dockerfile:35 copia a public. Sus bundles usan rutas absolutas /assets.
-- **¿Por qué existe?** Una recarga de /campanas debe cargar React en el mismo dominio;
-  fetch de la API debe continuar hasta public/index.php y Laravel.
-- **¿Qué pasaría si la quito?** Sin fallback una navegación profunda devuelve 404. Sin sus
-  condiciones, una API inexistente podría devolver HTML 200 y esconder errores. Esta regla no
-  implementa un router de detalles: React todavía selecciona campañas mediante useState.
+- **¿Qué hace?** Dockerfile:29–42 conserva production para el Compose. 44–48 añade MariaDB y
+  deja el datadir vacío en la imagen; 49–55 copia configuración y fija DB interna. 56–59 define
+  /api/ready, el entrypoint de demo y su CMD. Apache:6–13 limita el fallback a navegación HTML
+  sin extensión y fuera de api/sanctum/assets; la reescritura existente sirve Laravel para la API.
+- **¿De dónde viene el dato?** Del código/lockfiles y el paquete MariaDB 10.11 de Debian Bookworm;
+  APP_KEY y contraseñas llegan al ejecutar. El dist de React se copia en Dockerfile:35.
+- **¿Por qué existe?** Render construye la última etapa sin Compose; la etapa production sigue
+  seleccionable para conservar el Compose con base separada. No se compila configuración privada.
+- **¿Qué pasaría si la quito?** Sin la etapa final no existe MariaDB interna; sin CMD explícito
+  después del nuevo ENTRYPOINT no se recibe apache2-foreground. Sin fallback la recarga de
+  /campanas da 404. Sin las condiciones podrían ocultarse errores API tras un HTML 200.
 
-### 28. Migraciones según el plan — docker/entrypoint.sh:2–31
+### 28. Arranque y cierre — docker/demo-entrypoint.sh:1–58
 
-- **¿Qué hace?** 4–9 exige variables sin imprimirlas; 10–17 valida PORT; 19 escribe Listen
-  0.0.0.0; 20 genera config:cache. 22–30 solo aplica migraciones si la variable es true y el
-  comando es apache2-foreground. 31 reemplaza el shell por Apache. set -e en 2 aborta si falla.
-- **¿De dónde viene el dato?** De las variables de Render en ejecución. Con pre-deploy se deja
-  false; sin esa función puede elegirse true para una única instancia controlada.
-- **¿Por qué existe?** No incrusta configuración privada al construir. La alternativa permite
-  aplicar pendientes antes de escuchar HTTP sin exponer un endpoint migrador ni ejecutar seeds.
-- **¿Qué pasaría si la quito?** Sin config:cache se pierde la configuración preparada para ese
-  entorno; sin cortar ante fallo Apache podría arrancar con un esquema incompleto. Quitar la
-  comprobación del comando haría migrar incluso una consulta CLI. No hay bloqueo distribuido de
-  migraciones: para varias instancias se necesita pre-deploy o ejecución externa coordinada.
+- **¿Qué hace?** 5 define errores sin valores; 8–17 maneja salida/TERM/INT y cierra ambos hijos.
+  19–28 exige producción y claves suficientes. 29–45 limita las esperas, inicializa tablas del
+  servidor y consulta SELECT 1 por socket. 46 prepara DB/usuario; 47–50 cachea, migra y carga demo.
+  52–58 arranca Apache y espera la terminación de cualquiera de los dos procesos.
+- **¿De dónde viene el dato?** De variables de ejecución, SECONDS para el límite y PID devueltos
+  por Bash. La inicialización usa mariadb-install-db oficial, nunca SQL exportado de XAMPP.
+- **¿Por qué existe?** Un contenedor contiene dos procesos y ninguno debe quedar sirviendo si
+  el otro muere. Apache no recibe tráfico antes de que el esquema y la demo estén preparados.
+- **¿Qué pasaría si la quito?** Sin límite puede esperarse indefinidamente; sin set -e/chequeos
+  puede arrancar una app sin esquema. Sin trap quedarían hijos sin cierre ordenado. Sin ocultar
+  errores completos de consola podría aparecer SQL con datos privados. No hay fresh/reset.
 
-### 29. Valores de producción — Dockerfile:29–42 y .env.production.example:1–31
+Se reutiliza docker/entrypoint.sh:19–20 para Listen 0.0.0.0:PORT y config:cache. En la demo se
+invoca con php artisan migrate, por lo que su condición de 24 no migra de nuevo. El interruptor
+RUN_MIGRATIONS_ON_START permanece false; la demo aplica pendientes explícitamente en su paso 47.
+Los comandos manuales de administración van por docker exec, no sustituyendo el CMD del arranque.
 
-- **¿Qué hace?** Dockerfile:30–33 fija production, debug=false, logs stderr, sesión/caché DB,
-  cookies Secure y SameSite lax; las claves no están definidas en la imagen. Dockerfile:14–15
-  agrega www-data al grupo 1000 para leer la CA montada por Render. La plantilla enumera
-  APP_URL/APP_KEY y DB_*; 17–18 permite la CA y 30–31 documenta el interruptor de migración.
-- **¿De dónde viene el dato?** Los valores predeterminados vienen de la imagen; Render aporta
-  secretos, dominio, host/puerto/usuario de DB y CA al ejecutar. config/database.php:45–63 lee DB_*.
-- **¿Por qué existe?** XAMPP usa backend/.env y host local; Compose usa DNS database; producción
-  usa DNS externo y TLS. Sesiones y caché sobreviven al contenedor porque se guardan en DB.
-- **¿Qué pasaría si la quito?** Sin APP_KEY estable no se descifran secretos 2FA; sin Secure la
-  cookie podría viajar por HTTP; con debug=true se exponen detalles. Sin grupo 1000 podría fallar
-  la lectura del Secret File de la CA. Cambiar el puerto de XAMPP
-  no cambia el puerto externo. VITE_* nunca debe contener contraseñas: se compila para el navegador.
+### 29. Base interna y recursos — initialize-database.php:4–29, mariadb-demo.cnf:2–24 y apache-demo.conf:2–7
 
-### 30. Base aislada de ensayo — compose.render-test.yaml:1–54
+Estos nombres cortos corresponden a los archivos de docker del inventario.
 
-- **¿Qué hace?** 1 separa el proyecto; 9 publica solo HTTP loopback; 12–22 usa producción y DB
-  portal_campanas_render_testing; 26 permite HTTP exclusivamente en el ensayo. 30 prueba la
-  migración al arrancar. 36–54 fija MariaDB 10.11.20, espera salud y conserva un volumen propio.
-- **¿De dónde viene el dato?** De .env.render-test, creado desde .env.render-test.example:1–6.
-  .gitignore:1–7 permite la plantilla y excluye el archivo privado; .dockerignore:45–48 excluye
-  los scripts/Compose de ensayo, además de todos los .env en 2.
-- **¿Por qué existe?** Permite probar la imagen sin editar el .env de XAMPP ni usar la base del
-  Compose normal. La DB no tiene puerto publicado y el nombre/usuario son exclusivos.
-- **¿Qué pasaría si la quito?** Reutilizar el volumen normal mezclaría datos del ensayo con la
-  demo. Copiar Secure=false a Render impediría la configuración HTTPS prevista; no se hace.
+- **¿Qué hace?** El PHP valida nombres/host en 5–14; 15 abre PDO root por socket; 18 crea la base
+  si falta y 19–23 crea solo el usuario inexistente, con contraseña citada y GRANT limitado.
+  25 comprueba la contraseña de aplicación sin actualizar una cuenta existente; 26–29 falla sin
+  revelar SQL. La configuración MariaDB limita bind a 127.0.0.1:3306 y buffers; Apache limita a
+  cuatro workers para compartir memoria con DB.
+- **¿De dónde viene el dato?** La contraseña viene de DB_PASSWORD; los identificadores son fijos.
+  La existencia de la cuenta se consulta en mysql.user usando root autenticado por socket Unix.
+- **¿Por qué existe?** Laravel utiliza portal_demo, sin privilegios globales ni GRANT OPTION.
+  No se publica 3306 ni se utiliza root desde HTTP. El mismo loopback funciona porque PHP y DB
+  están dentro del mismo contenedor. En Compose separado se conserva DB_HOST=database.
+- **¿Qué pasaría si la quito?** Con usuario root la app tendría permisos innecesarios. Sin quote
+  se construiría SQL inseguro con una clave arbitraria. Alterar una contraseña al arrancar rompería
+  el requisito de conservar cuentas. Quitar límites de recursos aumenta el riesgo de agotar memoria.
 
-### 31. Claves privadas y fixtures — scripts/configure-render-test.ps1:1–24 y scripts/render-fixtures.php:7–41
+### 30. Datos ficticios idempotentes — EmbeddedDemoSeeder.php:16–62 y config/demo.php:4–8
 
-- **¿Qué hace?** El helper conserva el archivo existente en 4–7, genera bytes criptográficos
-  en 9–15 y guarda cuatro claves sin mostrarlas en 17–24. El PHP comprueba driver, host y base/
-  usuario reales en 11–19; 30–40 rechaza cuentas ajenas y crea las tres ficticias en transacción.
-- **¿De dónde viene el dato?** Del generador del sistema, la plantilla y consultas DATABASE()/
-  CURRENT_USER() de la conexión real; los nombres/emails de 26–28 son ficticios.
-- **¿Por qué existe?** No basta comprobar el nombre del archivo de entorno: la conexión podría
-  resolver otra base. Los fixtures se ejecutan explícitamente por stdin y no entran en la imagen.
-- **¿Qué pasaría si la quito?** Sin guardas se podrían insertar cuentas en otra base. Sin
-  conservar claves, un segundo ensayo dejaría cuentas/2FA ilegibles. No sirve como alta inicial
-  productiva: esa administración segura sigue pendiente; el seeder existente rechaza producción.
+El seeder está en backend/database/seeders; config/demo.php corresponde a backend/config.
 
-### 32. Ensayo HTTP — scripts/test-render.mjs:4–108
+- **¿Qué hace?** 16–22 verifica driver, host, base y usuario reales, modo explícito y producción.
+  24 abre transacción; 26–28 retorna si hay usuarios, campañas o historial. 30–40 valida claves y
+  crea tres usuarios; User.php:43 aplica el cast hashed. 42–61 crea campañas e historial inicial.
+  config/demo.php:4 conserva DEMO_PASSWORD local; 5–8 añade la opción interna y tres claves separadas.
+- **¿De dónde viene el dato?** Los nombres/emails y contenidos son ficticios en el código; las
+  claves provienen de DEMO_AGENCY_PASSWORD, DEMO_AURORA_PASSWORD y DEMO_NUBE_PASSWORD en Render.
+- **¿Por qué existe?** Una base nueva necesita cuentas para la entrevista. Repetir el arranque
+  sobre una base usada debe conservar todo, incluso campañas editadas o eliminadas y el 2FA.
+- **¿Qué pasaría si la quito?** Sin la guarda se duplicaría la demo o se reemplazarían cuentas.
+  Sin transacción un error dejaría una carga parcial. Si se pierde la base al recrear Render,
+  vuelve el estado inicial; idempotencia no significa persistencia ni restauración de datos reales.
 
-- **¿Qué hace?** 4–25 vincula puerto, contenedor y DB exclusiva antes de escribir. client en
-  27–47 conserva cookies separadas y toma XSRF-TOKEN actual; login en 49–54 usa sesión real.
-  56–71 verifica salud/SPA/assets/errores/CSRF. 73–108 recorre tres cuentas, cambios y aprobación.
-- **¿De dónde viene el dato?** De variables privadas del ensayo, Docker Compose y respuestas
-  HTTP reales; el identificador de campaña viene del POST, no de un ID fijo de la demo.
-- **¿Por qué existe?** PHPUnit prueba reglas, pero este ensayo detecta fallos de Apache,
-  bundles, cookies y configuración de una imagen production sin dependencias de desarrollo.
-- **¿Qué pasaría si la quito?** Un build correcto no detectaría una recarga 404 ni una cookie
-  que impida login. No se desactiva el límite de login: repetir antes de un minuto puede dar 429.
-  No sustituye navegador gráfico, TLS externo ni la prueba física de 2FA.
+DatabaseSeeder.php:16 mantiene la prohibición de usar el seeder local en producción; no se relajó.
+Los permisos siguen en las políticas y middleware de siempre. No se añadió registro público.
 
-### Recorrido concreto en la imagen
+### 31. Disponibilidad mínima — ReadinessController.php:12–20 y routes/api.php:12
 
-1. Al abrir /campanas, Apache:6–13 sirve public/index.html y su bundle de React.
-2. App.jsx:10–32 consulta /api/health mediante el fetch central; Apache conserva /api para
-   public/index.php. HealthController.php:14–27 ejecuta SELECT 1 y responde JSON sin credenciales.
-3. El usuario entra en el portal y el flujo de sesión/2FA descrito arriba llega a Fortify.
-   SESSION_DRIVER=database guarda la sesión en la base externa; CSRF sigue siendo obligatorio.
-4. Las acciones de campaña recorren las mismas rutas, políticas y transacciones ya documentadas.
-   No hay una API distinta para Render ni una URL fija en componentes.
+Son archivos de backend/app/Http/Controllers y backend/routes respectivamente.
 
-Ejemplo reproducible: sigue el bloque de ensayo de DESPLIEGUE_RENDER.md. Crea una campaña ficticia,
-solicita cambios, corrige y aprueba; la segunda aprobación da 409 y queda un solo evento approved.
-Pregunta de entrevista: ¿por qué /up=200 no garantiza que la aplicación pueda guardar campañas?
-Respuesta: prueba el proceso HTTP; /api/health consulta DB y el ensayo de aprobación además verifica
-sesión, CSRF, permisos y escritura transaccional, que son comprobaciones distintas.
+- **¿Qué hace?** 15 consulta SELECT 1 mediante Laravel; 17 responde solo status=ok; 18–19 captura
+  errores PDO/SQL y devuelve status=unavailable con 503. La ruta es pública porque Render no
+  dispone de una sesión del portal para consultar salud. No revela host, base ni excepción.
+- **¿De dónde viene el dato?** Del resultado de la conexión configurada, no del estado de un
+  componente React ni de un ping aislado al proceso Apache.
+- **¿Por qué existe?** /up puede responder aunque la DB falle. Dockerfile:56–57 y render.yaml:10
+  usan /api/ready para consultar la disponibilidad real; /api/health conserva el contrato de la UI.
+- **¿Qué pasaría si la quito?** El servicio podría parecer listo sin acceso a DB. No sustituye
+  permisos ni pruebas de escritura. ReadinessTest.php:12–22 verifica 200/503 y el JSON exacto;
+  además se probó el controlador con una conexión real rechazada, sin mostrar sus detalles.
 
-### Resultado de esta preparación local
+### 32. Blueprint y secretos — render.yaml:1–35, .env.production.example:1–36 y .dockerignore:1–52
 
-Build Docker correcto y ensayo HTTP completo pasado, también después de recrear app conservando
-la DB. Nueve migraciones aplicadas, ninguna pendiente. Confirmados APP_ENV=production,
-APP_DEBUG=false y Secure=true en la configuración de la imagen (el ensayo HTTP usa su excepción
-loopback). No hay .env ni tests en la imagen. React lint/build y formato de fixture PHP correctos;
-Laravel: 39 pruebas/335 aserciones, incluida verificación de 2FA, solo en portal_campanas_testing.
-La imagen final se reconstruyó y se comprobó que www-data puede leer un archivo de ensayo
-propiedad del grupo 1000 con modo 640, como preparación para los Secret Files de Render.
+- **¿Qué hace?** El YAML declara un solo Web Service Docker Free, sin disco, DB adicional ni
+  pre-deploy. 9 desactiva auto-deploy; 16–27 usa sync:false para dominio y secretos. 28–35 mantiene
+  cookies Secure/lax y proxy HTTPS. La plantilla deja claves vacías y la imagen exige ejecución privada.
+- **¿De dónde viene el dato?** Los valores se introducen en Render, nunca en VITE_*, ARG ni imagen.
+  Dockerfile:53–55 fija el destino interno; backend/config/database.php:45–63 lee DB_* en ejecución.
+- **¿Por qué existe?** El nuevo plan debe poder crearse desde un único archivo revisable. El
+  contexto excluye .env, SQL, logs, dependencias locales y scripts de pruebas para evitar filtraciones.
+- **¿Qué pasaría si la quito?** Sin secretos no arranca; publicarlos los convertiría en accesos
+  públicos. Una APP_KEY distinta invalida datos cifrados; una APP_KEY estable no conserva la DB
+  efímera. La instancia que Render recree pierde datos y alta 2FA, aunque las variables sobrevivan.
 
-Se consultaron sin escribir las bases principales: XAMPP 10.4.32 y Compose 10.11.20 conservaron
-3 usuarios, 3 campañas y 5 eventos cada una. El Compose de ensayo quedó detenido con volumen y
-entorno privado conservados. No se creó servicio, cambió visibilidad, ejecutó seed productivo ni
-se hizo push. La configuración Git local conserva correo noreply; se prepara un commit local.
+El YAML se validó contra el esquema oficial actual de Render y se comprobó exactamente un
+servicio Free, sin disco ni secretos incrustados. No se envió a crear servicios.
 
-Límites pendientes: proveedor/plan, alta inicial segura, TLS real a DB, dominio HTTPS, ejecución
-real de pre-deploy, teléfono autenticador y restauración de respaldo. El modo de migración al
-arrancar requiere una única instancia; la UI no tiene navegación por ID en URL ni datos iniciales
-automáticos de producción. Los pasos oficiales vigentes están enlazados en DESPLIEGUE_RENDER.md.
+### 33. Preparación privada y dos contenedores — scripts/configure-embedded-demo.ps1:1–27 y scripts/test-embedded-demo.ps1:6–41
+
+- **¿Qué hace?** El generador conserva el archivo existente en 6–9, genera aleatoriedad del
+  sistema en 10–15 y completa cinco claves en 17–21. 22–27 prepara solo HTTP loopback y guarda
+  .env.demo-test ignorado. El runner valida puerto, crea dos nombres nuevos sin volúmenes con
+  512 MB, espera salud, ejecuta comprobaciones y detiene sin borrar los contenedores.
+- **¿De dónde viene el dato?** De .env.production.example y el generador criptográfico; el puerto
+  local es APP_PORT=18084 salvo elección explícita. El script de ensayo no lee claves de XAMPP.
+- **¿Por qué existe?** Reproduce el plan sin cuentas externas ni preparación manual de MariaDB.
+  La excepción Secure=false es únicamente para HTTP de loopback; no se copia al servicio HTTPS.
+- **¿Qué pasaría si la quito?** Las claves acabarían elegidas manualmente o reutilizadas; sin
+  una segunda instancia limpia no se probaría que una recreación reconstruye la demo por sí sola.
+
+### 34. Prueba de conservación y 2FA — scripts/check-embedded-demo.php:11–52 y scripts/test-render.mjs:4–161
+
+- **¿Qué hace?** El PHP verifica modo/base/usuario en 14–19, estado inicial o 2FA confirmado en
+  26–31 y privilegios limitados en 32–38. 39–51 compara huellas de filas antes/después de invocar
+  el seeder con otras claves en memoria. El JS valida etiqueta/puerto/DB antes de escribir, usa
+  cookies/CSRF separados, prueba el flujo y 2FA en 116–138, y reinicia el mismo contenedor en
+  139–160 para comparar de nuevo usuarios/campañas/historial y exigir el segundo factor.
+- **¿De dónde viene el dato?** De la DB exclusiva de cada contenedor y respuestas HTTP reales.
+  El código TOTP de prueba lo genera la librería que usa Fortify en 122–125; se mantiene en memoria.
+- **¿Por qué existe?** Verifica carga inicial, aislamiento de dos clientes, aprobaciones únicas,
+  conservación de contraseñas/roles/2FA, recuperación y diferencia entre reiniciar la misma capa
+  local y crear otra vacía. Las guardas impiden usar las bases del portal para este ensayo.
+- **¿Qué pasaría si la quito?** Un build no detectaría recargas 404, un login roto ni un seed que
+  reemplaza credenciales. No se imprimen QR, secretos, códigos, hashes de contraseña o respuestas
+  privadas. La prueba HTTP no sustituye un navegador gráfico ni un teléfono autenticador real.
+
+El modo anterior de scripts/test-render.mjs sin nombre de contenedor sigue disponible para
+compose.render-test.yaml y sus fixtures separados. No se utiliza para desplegar la demo Free.
+
+### Ejemplo, entrevista y resultados actuales
+
+Desde la raíz ejecuta configure-embedded-demo.ps1, docker build -t portal-campanas:free-demo . y
+test-embedded-demo.ps1, como detalla DESPLIEGUE_RENDER.md. Cada contenedor inicia con tres usuarios,
+tres campañas y cinco eventos. El recorrido añade una campaña, solicita cambios, reenvía y aprueba;
+al consultar de nuevo hay un único approved. Activar 2FA obliga al reto antes de consultar campañas.
+Repetir el seeder o reiniciar esa misma capa conserva las filas; un contenedor nuevo recupera la demo
+inicial sin el alta 2FA anterior. Render Free puede perder la capa incluso al suspender por inactividad.
+
+Pregunta: ¿por qué un reinicio local conservó 2FA pero no debemos prometerlo en Render Free?
+Respuesta: docker restart reutiliza esa capa local; Render tiene almacenamiento efímero y puede
+recrear la instancia. APP_KEY protege el cifrado, pero no reemplaza los archivos perdidos de MariaDB.
+
+Verificado: build final, dos contenedores limpios con 512 MB sin swap, recargas React, salud SQL,
+CSRF, dos clientes aislados, flujo completo, TOTP/recuperación, repetición del seed y reinicio local.
+Se rechazó el arranque sin una clave requerida; al apagar MariaDB el supervisor detuvo Apache y
+salió con error. Lint/build de React y formato PHP pasaron; Laravel pasó 41 pruebas/341 aserciones
+en portal_campanas_testing. No se reinició la base de XAMPP ni se usaron datos reales.
+
+Pendientes: crear/desplegar el servicio cuando se autorice, HTTPS público, cuotas Free, autenticador
+físico y carga concurrente. La demo no es persistente; no hay push ni servicios externos creados.
