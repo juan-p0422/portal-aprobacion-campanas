@@ -3,6 +3,7 @@ import { request } from '../api'
 import { statusLabels } from '../campaignLabels'
 import CampaignDetail from './CampaignDetail'
 import CampaignForm from './CampaignForm'
+import StatusBadge from './StatusBadge'
 
 export default function CampaignList({ user, busy, setBusy, setSession }) {
   const [page, setPage] = useState(1)
@@ -108,12 +109,12 @@ export default function CampaignList({ user, busy, setBusy, setSession }) {
   }
 
   return (
-    <section aria-busy={busy || loading || detailLoading}>
+    <section className="campaign-workspace" aria-busy={busy || loading || detailLoading}>
       <div className="toolbar">
-        <h3>Mis campañas</h3>
+        <div className="section-heading"><h3>Mis campañas</h3><p>Consulta el avance y continúa con el siguiente paso.</p></div>
         {user.role === 'agency' && <button disabled={working || Boolean(form)} onClick={() => { setForm({ campaign: null }); setNotice('') }}>Nueva campaña</button>}
       </div>
-      <div className="toolbar">
+      <div className="toolbar filter-bar">
         <label>Filtrar por estado
           <select disabled={working || Boolean(form)} value={filter} onChange={(event) => changeFilter(event.target.value)}>
             <option value="">Todos los estados</option>
@@ -126,19 +127,19 @@ export default function CampaignList({ user, busy, setBusy, setSession }) {
       {notice && <p role="status" className="success-message">{notice}</p>}
       {loading ? <p role="status">Cargando campañas…</p> : result && (
         <>
-          {result.data.length === 0 && <p>No hay campañas para este estado.</p>}
+          {result.data.length === 0 && <p className="empty-state">No hay campañas para este estado.</p>}
           <ul className="campaigns">
             {result.data.map((campaign) => (
-              <li key={campaign.id}>
-                <button className="secondary" disabled={working || Boolean(form)} onClick={() => showCampaign(campaign.id)}>{campaign.title}</button>
-                <span className="badge">{statusLabels[campaign.status]}</span>
+              <li key={campaign.id} className={detail?.id === campaign.id ? 'selected' : ''}>
+                <button className="campaign-link" aria-pressed={detail?.id === campaign.id} disabled={working || Boolean(form)} onClick={() => showCampaign(campaign.id)}>{campaign.title}</button>
+                <StatusBadge status={campaign.status} />
               </li>
             ))}
           </ul>
-          <nav className="toolbar" aria-label="Páginas de campañas">
-            <button disabled={working || page === 1 || Boolean(form)} onClick={() => changePage(page - 1)}>Anterior</button>
+          <nav className="toolbar pagination" aria-label="Páginas de campañas">
+            <button className="secondary" disabled={working || page === 1 || Boolean(form)} onClick={() => changePage(page - 1)}>Anterior</button>
             <span>Página {page} de {result.last_page}</span>
-            <button disabled={working || page >= result.last_page || Boolean(form)} onClick={() => changePage(page + 1)}>Siguiente</button>
+            <button className="secondary" disabled={working || page >= result.last_page || Boolean(form)} onClick={() => changePage(page + 1)}>Siguiente</button>
           </nav>
         </>
       )}

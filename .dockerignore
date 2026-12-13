@@ -50,3 +50,6 @@ scripts/configure-embedded-demo.ps1
 scripts/check-embedded-demo.php
 scripts/test-embedded-demo.ps1
 render.yaml
+estudio-local/
+frontend/README.md
+backend/README.md

@@ -31,23 +31,23 @@ function App() {
     return () => controller.abort()
   }, [])
 
-  const titles = {
-    loading: 'Comprobando conexión',
-    success: 'Conexión exitosa',
-    error: 'Error de conexión',
-  }
-
   return (
-    <main>
-      <p className="eyebrow">Portal local · Sesión y permisos</p>
-      <h1>Portal de Aprobación de Campañas</h1>
-      <section className={`connection ${status}`} aria-live="polite" aria-busy={status === 'loading'}>
-        <h2>{titles[status]}</h2>
-        <p>{message}</p>
-      </section>
-      <p>React → Laravel → MySQL / MariaDB</p>
-      <button onClick={() => window.location.reload()}>Volver a comprobar</button>
+    <main className="app-shell">
+      <header className="site-header">
+        <span className="brand-mark" aria-hidden="true">C</span>
+        <div>
+          <p className="eyebrow">Gestión y revisión</p>
+          <h1>Portal de Campañas</h1>
+        </div>
+      </header>
+      {status === 'error' && (
+        <section className="connection" role="alert">
+          <div><strong>No se pudo comprobar la conexión</strong><p>{message}</p></div>
+          <button className="secondary" onClick={() => window.location.reload()}>Reintentar</button>
+        </section>
+      )}
       <AuthPortal />
+      <footer className="site-footer">Portal de Aprobación de Campañas</footer>
     </main>
   )
 }

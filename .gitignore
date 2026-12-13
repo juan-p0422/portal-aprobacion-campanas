@@ -47,3 +47,9 @@ playwright-report/
 test-results/
 .screenshots/
 backend/bootstrap/cache/*.php
+
+# Archivo de estudio y copias documentales conservadas solo en este equipo.
+/estudio-local/
+/docs/
+/frontend/README.md
+/backend/README.md

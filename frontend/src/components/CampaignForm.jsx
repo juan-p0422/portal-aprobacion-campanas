@@ -47,8 +47,9 @@ export default function CampaignForm({ campaign, busy, setBusy, onSaved, onCance
   }
 
   return (
-    <section className="card">
+    <section className="card campaign-form">
       <h3>{campaign ? 'Editar campaña' : 'Nueva campaña'}</h3>
+      <p className="muted">Prepara el contenido y revisa el cliente asignado antes de enviarlo.</p>
       {error && <p role="alert">{error}</p>}
       {loading && <p role="status">Cargando clientes…</p>}
       <form onSubmit={save}>

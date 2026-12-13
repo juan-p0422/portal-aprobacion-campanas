@@ -61,14 +61,15 @@ export default function AuthPortal() {
   }
 
   return (
-    <section className="portal" aria-busy={loading}>
-      <h2>{user ? 'Tu portal' : 'Iniciar sesión'}</h2>
+    <section className={user ? 'portal' : 'portal auth-card'} aria-busy={loading}>
+      <h2>{user ? 'Tu espacio de trabajo' : 'Iniciar sesión'}</h2>
+      {!user && <p className="intro">Accede para preparar, revisar y aprobar tus campañas.</p>}
       {session.message && <p role="alert">{session.message}</p>}
       {loading && <p role="status">Consultando sesión…</p>}
       {user ? (
         <>
-          <div className="toolbar">
-            <p>{user.name} · {user.role === 'agency' ? 'Agencia' : 'Cliente'}</p>
+          <div className="session-bar">
+            <p><strong>{user.name}</strong><span className="role-label">{user.role === 'agency' ? 'Agencia' : 'Cliente'}</span></p>
             <button className="secondary" onClick={signOut} disabled={loading || busy}>Cerrar sesión</button>
           </div>
           {user.role === 'agency' && <TwoFactorSettings key={user.id} user={user}
