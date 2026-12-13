@@ -1,0 +1,54 @@
+name: portal-campanas-render-test
+
+services:
+  app:
+    build:
+      context: .
+      target: production
+    ports:
+      - "127.0.0.1:${APP_PORT:-18082}:10000"
+    environment:
+      APP_NAME: Portal Render Test
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Ejecuta scripts/configure-render-test.ps1}
+      APP_URL: http://127.0.0.1:${APP_PORT:-18082}
+      PORT: "10000"
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: "3306"
+      DB_DATABASE: portal_campanas_render_testing
+      DB_USERNAME: render_test_app
+      DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD privada}
+      SESSION_DRIVER: database
+      SESSION_COOKIE: portal_render_test_session
+      # Solo el ensayo HTTP de loopback; la imagen y Render mantienen cookies Secure.
+      SESSION_SECURE_COOKIE: "false"
+      SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:${APP_PORT:-18082}
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      RUN_MIGRATIONS_ON_START: "true"
+      SMOKE_PASSWORD: ${SMOKE_PASSWORD:?Falta SMOKE_PASSWORD privada}
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mariadb:10.11.20
+    environment:
+      MARIADB_DATABASE: portal_campanas_render_testing
+      MARIADB_USER: render_test_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD privada}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Falta la clave privada de administración}
+      MARIADB_ROOT_HOST: localhost
+    volumes:
+      - render_test_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  render_test_data:

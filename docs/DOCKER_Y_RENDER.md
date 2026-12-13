@@ -1,5 +1,8 @@
 # Docker y preparación para Render — paso 6
 
+La preparación vigente, las alternativas de migración por plan y el ensayo aislado están en
+[Despliegue en Render](DESPLIEGUE_RENDER.md). Los resultados del paso 6 de abajo son históricos.
+
 Verificación documental: 11 de diciembre de 2026. No se creó ni contrató ningún servicio externo.
 Los dominios de ejemplo son ficticios. El despliegue requiere una solicitud posterior.
 
@@ -126,12 +129,15 @@ La separación en etapas sigue el mecanismo de [Docker multistage](https://docs.
 
 Apache sirve index.html y assets directamente; /api y /sanctum pasan a public/index.php
 por el .htaccess existente. No hay un servidor Vite de producción ni URLs de backend en React.
-Las rutas desconocidas siguen devolviendo el 404 de Laravel; no se añadió un router SPA de URLs.
+La navegación HTML sin extensión usa index.html como fallback; /api, /sanctum y assets no se
+capturan. La interfaz mantiene selección/filtros en estado React, sin router de URLs de detalle.
 El DocumentRoot es public, nunca la raíz de Laravel, como exige su
 [guía de despliegue](https://laravel.com/php/docs/12.x/deployment).
 
 El entrypoint valida variables, escribe el Listen con PORT, genera config:cache con las variables
-de ejecución y arranca Apache mediante exec. No genera APP_KEY ni migra al arrancar.
+de ejecución y arranca Apache mediante exec. No genera APP_KEY. Por defecto no migra;
+RUN_MIGRATIONS_ON_START=true habilita migraciones pendientes antes de Apache para una sola
+instancia sin pre-deploy. No se ejecutan seeders al arrancar.
 Solo storage y bootstrap/cache necesitan escritura de www-data. El maestro Apache arranca con
 el usuario predeterminado de la imagen oficial; los procesos HTTP usan www-data.
 OPcache asume una imagen inmutable: para cambios reconstruye y recrea el contenedor.
@@ -208,7 +214,9 @@ Según la [documentación actual](https://render.com/docs/deploys#pre-deploy-com
 en servicios web privados/públicos y workers de pago; corre en una instancia separada y no ve un
 disco persistente adjunto. Por eso estas sesiones/caché están en DB y no se depende de ese disco
 para migrar. Si el plan elegido no ofrece pre-deploy, habrá que usar una ejecución controlada
-de esta imagen con acceso a la base antes de habilitar tráfico; este proyecto no automatiza ese caso.
+de esta imagen con acceso a la base antes de habilitar tráfico, o el arranque de una única
+instancia con RUN_MIGRATIONS_ON_START=true. Los comandos y límites están en
+[Despliegue en Render](DESPLIEGUE_RENDER.md#4-aplicar-solo-las-migraciones-pendientes).
 
 Docker Command se deja por defecto para ejecutar el entrypoint/CMD preparado. Health Check Path
 sería /up para disponibilidad del proceso. Después de las migraciones comprueba /api/health

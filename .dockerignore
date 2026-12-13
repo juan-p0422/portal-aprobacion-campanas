@@ -42,3 +42,7 @@ README.md
 **/playwright-report
 **/test-results
 **/.screenshots
+compose.render-test.yaml
+scripts/configure-render-test.ps1
+scripts/render-fixtures.php
+scripts/test-render.mjs

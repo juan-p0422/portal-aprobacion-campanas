@@ -58,5 +58,11 @@ La guía de Docker/Render documenta la conexión externa; no se crearon ni contr
 Paso 7 completado: revisión del código, guía final, guion de tres minutos y comprobaciones disponibles.
 La contratación, el despliegue y la comprobación real de Render siguen pendientes de autorización.
 
+Preparación adicional de Render: recarga HTML de React, cookies Secure por defecto, migración
+opcional antes del arranque para una sola instancia sin pre-deploy y ensayo HTTP de producción
+en una base/volumen exclusivos. DESPLIEGUE_RENDER.md detalla Git Provider para repositorios
+privados/públicos, variables, CA y pasos por plan. No se cambió la visibilidad del repositorio.
+Pendientes de producción: alta inicial segura de cuentas, proveedor externo, TLS/HTTPS y respaldos.
+
 Antes de desplegar: actualizar MariaDB a una serie mantenida y revisar soporte de PHP/Laravel.
 La base de XAMPP se usa únicamente como entorno local.

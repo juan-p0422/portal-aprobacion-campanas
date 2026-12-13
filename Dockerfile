@@ -11,6 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libicu-dev libonig-dev libzip-dev unzip ca-certificates \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring intl zip opcache \
     && a2enmod rewrite \
+    && groupadd --gid 1000 render-secrets \
+    && usermod --append --groups render-secrets www-data \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /var/www/html
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
@@ -27,7 +29,8 @@ RUN mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sess
 FROM php-base AS production
 ENV APP_ENV=production APP_DEBUG=false PORT=8080 \
     LOG_CHANNEL=stderr LOG_LEVEL=warning \
-    SESSION_DRIVER=database CACHE_STORE=database QUEUE_CONNECTION=sync
+    SESSION_DRIVER=database CACHE_STORE=database QUEUE_CONNECTION=sync \
+    SESSION_SECURE_COOKIE=true SESSION_SAME_SITE=lax RUN_MIGRATIONS_ON_START=false
 COPY --from=dependencies /var/www/html/ ./
 COPY --from=frontend /build/frontend/dist/ ./public/
 RUN chown -R www-data:www-data storage bootstrap/cache

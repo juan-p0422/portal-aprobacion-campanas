@@ -4,6 +4,7 @@
 !.env.testing.example
 !.env.docker.example
 !.env.production.example
+!.env.render-test.example
 **/node_modules/
 **/vendor/
 **/dist/

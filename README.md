@@ -279,7 +279,8 @@ SELECT 1 no comprueba permisos de escritura ni todas las tablas.
 El usuario local tiene permisos para crear y alterar tablas; en producción se revisará
 la separación entre credenciales de migración y de aplicación.
 El proxy solo funciona en desarrollo: el build no lo incluye.
-Docker y la preparación para Render se harán en sus etapas, sin crear servicios por ahora.
+Docker y la preparación local para Render están implementados. La creación de servicios y el
+despliegue externo siguen pendientes de autorización.
 
 Pregunta: ¿por qué DB::select('SELECT 1') permite cambiar entre MySQL y MariaDB?
 Respuesta: usa la conexión por defecto de Laravel, elegida por DB_CONNECTION; el
@@ -752,6 +753,26 @@ Para cuentas ficticias, configura DEMO_PASSWORD en privado y ejecuta el seeder c
 [Docker y preparación para Render](docs/DOCKER_Y_RENDER.md). Ahí se detallan persistencia,
 puertos, migraciones, variables y certificado TLS para una base MySQL/MariaDB externa.
 El Dockerfile sirve React y Laravel desde el mismo origen, sin Vite en ejecución.
+
+La preparación actual está en [Despliegue en Render](docs/DESPLIEGUE_RENDER.md): configuración
+del servicio Docker, conexión de repositorio privado o público mediante Git Provider, variables
+HTTPS, DB externa persistente y migraciones con o sin pre-deploy. No hay servicios creados.
+El repositorio actual conserva la visibilidad pública autorizada; este paso no la modifica.
+
+Para ensayar la imagen de producción sin tocar XAMPP ni el Compose habitual:
+
+```powershell
+./scripts/configure-render-test.ps1
+docker compose -f compose.render-test.yaml --env-file .env.render-test up -d --build --wait
+Get-Content scripts/render-fixtures.php -Raw | docker compose -f compose.render-test.yaml --env-file .env.render-test exec -T app php
+node --env-file=.env.render-test scripts/test-render.mjs
+docker compose -f compose.render-test.yaml --env-file .env.render-test stop
+```
+
+Usa una base y un volumen exclusivos de pruebas; no publica puerto de DB. La navegación directa
+a /campanas devuelve React, mientras que /api conserva las respuestas de Laravel. La interfaz
+actual no selecciona un detalle por URL. El ensayo HTTP cubre login y el ciclo de aprobación;
+HTTPS externo, la app autenticadora física y el alta inicial de cuentas productivas quedan pendientes.
 
 Se comprobaron build real, migraciones normales, HTTP/cookies/CSRF, aislamiento del Cliente,
 persistencia tras recrear contenedores y PORT=10000 con proxy HTTPS simulado.

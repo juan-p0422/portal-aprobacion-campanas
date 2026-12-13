@@ -1,7 +1,7 @@
 # Guía del código — revisión final del paso 7
 
 Verificación de líneas: 12 de diciembre de 2026. Esta versión consolida la guía de los pasos 1–6:
-conserva las reglas y explica el código vigente, sin cambiar el comportamiento de la aplicación.
+conserva las reglas y explica el código vigente, incluida la preparación local adicional de Render.
 Los números cuentan desde 1 en el archivo real, incluyen comentarios/líneas vacías y no son números de un diff.
 Las rutas de las tablas parten de la raíz del repositorio. En los recorridos, el nombre corto
 corresponde al archivo de ese nombre en el inventario; los archivos de vendor se identifican por separado.
@@ -17,7 +17,8 @@ No se documentan valores de contraseñas, semillas, cookies, APP_KEY ni códigos
 
 La instalación, los endpoints y los ejemplos de consola están en [README](../README.md).
 La configuración detallada de contenedores y el futuro despliegue está en
-[Docker y Render](DOCKER_Y_RENDER.md). Esta guía explica el código, no autoriza publicar ni contratar servicios.
+[Docker y Render](DOCKER_Y_RENDER.md) y [Despliegue en Render](DESPLIEGUE_RENDER.md).
+Esta guía explica el código, no autoriza publicar ni contratar servicios.
 
 ## Responsabilidades y reglas del portal
 
@@ -117,22 +118,28 @@ Los lockfiles son generados: se explica qué fijan, sin atribuirnos el código d
 | `backend/tests/Feature/DemoSeederTest.php` | P, 1–32 | 16–31 verifica repetición sin duplicados ni reemplazo de hashes de cuentas existentes. |
 | `backend/tests/Feature/TwoFactorTest.php` | P, 1–191 | 16 origen SPA; 24–67 fixtures privados; 69 reto; 88 activación; 110 recuperación; 123 rol; 141 sesión vieja; 152 gestión; 169 límite; 183 CSRF. |
 | `backend/tests/Feature/TrustedProxyTest.php` | P, 1–30 | 11–15 ruta solo de prueba; 17–22 rechazo local de HTTPS falsificado; 24–29 confianza explícita. |
-| `Dockerfile` | P, 1–39 | 2–7 frontend; 9–17 PHP/Apache; 19–25 dependencias; 27–39 imagen final, permisos, healthcheck y comando. |
+| `Dockerfile` | P, 1–42 | 2–7 frontend; 9–19 PHP/Apache y grupo 1000; 21–27 dependencias; 29–33 producción, cookies Secure y migración desactivada por defecto; 34–42 artefactos, permisos y arranque. |
 | `compose.yaml` | P, 1–60 | 1 proyecto; 4–38 app/puerto/variables/dependencia; 40–57 DB/healthcheck; 59–60 volumen nombrado. |
-| `docker/apache.conf` | P, 1–18 | 1–8 PORT/public/índice/rewrite; 9–11 ocultos denegados; 12–18 logs y datos del servidor. |
+| `docker/apache.conf` | P, 1–28 | 1–3 PORT/public/índice; 4–13 fallback solo para navegación HTML; 14–18 permisos/htaccess; 19–21 ocultos denegados; 22–28 logs y datos del servidor. |
 | `docker/php.ini` | P, 1–5 | 1–3 oculta errores/versión y registra errores; 4–5 OPcache para imagen inmutable. |
-| `docker/entrypoint.sh` | P, 1–21 | 4–8 variables; 9–16 puerto válido; 18 Listen; 19 config:cache de runtime; 21 exec, sin migraciones automáticas. |
+| `docker/entrypoint.sh` | P, 1–31 | 4–9 variables obligatorias; 10–17 puerto válido; 19–20 Listen y config:cache de runtime; 22–30 migración optativa solo antes de Apache; 31 exec. |
 | `scripts/configure-docker.ps1` | P, 1–23 | 1–7 conserva archivo existente; 9–15 aleatoriedad del sistema; 17–23 genera entorno privado sin imprimirlo. |
 | `.env.docker.example` | P, 1–6 | 1–6 puerto HTTP y valores privados vacíos, separados de XAMPP. |
-| `.env.production.example` | P, 1–29 | 1–7 aplicación/PORT; 8–18 DB externa/CA; 19–29 sesión segura/cache/logs/proxy. Referencia, no servicio creado. |
-| `.dockerignore` | P, 1–44 | 1–6 entornos/dependencias/logs; 7–13 storage/cache/tests/bases; 14–15 documentación fuera del contexto; 16–44 material privado y salidas locales. |
-| `.gitignore` | P, 1–48 | 1–6 entornos privados excluidos y excepciones para plantillas; 7–12 dependencias/compilados/logs; 14–48 claves, respaldos y salidas locales. |
+| `.env.production.example` | P, 1–31 | 1–7 aplicación/PORT; 8–18 DB externa/CA; 19–29 sesión segura/cache/logs/proxy; 30–31 migración desactivada por defecto. Secretos vacíos. |
+| `.dockerignore` | P, 1–48 | 1–6 entornos/dependencias/logs; 7–13 storage/cache/tests/bases; 14–15 documentación; 16–44 material privado y salidas locales; 45–48 ensayo fuera del contexto. |
+| `.gitignore` | P, 1–49 | 1–7 entornos privados excluidos y plantillas permitidas, incluido el ensayo; 8–13 dependencias/compilados/logs; 15–49 claves, respaldos y salidas locales. |
+| `.env.render-test.example` | P, 1–6 | Puerto local y claves vacías; el helper completa únicamente el archivo privado ignorado. |
+| `compose.render-test.yaml` | P, 1–54 | 1 proyecto aislado; 5–9 imagen/puerto loopback; 11–31 producción sobre DB exclusiva, Secure desactivado solo para HTTP local; 32–34 espera de salud; 36–54 MariaDB sin puerto público y volumen separado. |
+| `scripts/configure-render-test.ps1` | P, 1–24 | 1–7 conserva entorno existente; 9–15 genera aleatoriedad; 17–24 completa cuatro claves, guarda UTF-8 y no las imprime. |
+| `scripts/render-fixtures.php` | P, 1–41 | 7–9 arranca Laravel del contenedor; 11–19 comprueba base/usuario reales antes de escribir; 21–29 clave y cuentas ficticias; 30–40 rechaza cuentas ajenas y crea fixtures en transacción; 41 confirmación sin datos privados. |
+| `scripts/test-render.mjs` | P, 1–108 | 4–25 verifica entorno, puerto del contenedor y DB exclusiva; 27–47 cliente HTTP con cookies/CSRF; 49–54 login; 56–71 salud/SPA/errores/CSRF; 73–108 roles y flujo hasta aprobación única/logout. |
+| `docs/DESPLIEGUE_RENDER.md` | P, 1–248 | Arquitectura, Git Provider privado/público, variables/CA, migraciones por plan, validación futura y ensayo reproducible; identifica límites sin crear servicios. |
 | `.gitattributes` | P, 1–1 | 1 mantiene LF en scripts sh para Linux aunque se trabaje en Windows. |
-| `README.md` | P, 1–789 | Requisitos, arranque, endpoints, ejemplos y resultados por etapa; bloque final del paso 7 describe esta revisión. |
-| `docs/DOCKER_Y_RENDER.md` | P, 1–239 | 6–22 conexiones; 24–115 Compose/persistencia; 117–137 imagen; 139–216 Render/TLS/migraciones; 218–239 resultado/limitaciones. |
-| `docs/PLAN_DEL_PROYECTO.md` | P, 1–62 | 8 alcance; 22–28 etapas; 40–46 preservación/documentación; 50–59 estado final y autorización pendiente de despliegue. |
+| `README.md` | P, 1–810 | Requisitos, arranque, endpoints, ejemplos y resultados por etapa; bloque final del paso 7 describe esta revisión. |
+| `docs/DOCKER_Y_RENDER.md` | P, 1–247 | 9–25 conexiones; 27–118 Compose/persistencia; 120–143 imagen; 145–224 Render/TLS/migraciones; 226–247 resultado/limitaciones. |
+| `docs/PLAN_DEL_PROYECTO.md` | P, 1–68 | 8 alcance; 22–28 etapas; 40–46 preservación/documentación; 50–59 estado final y autorización pendiente de despliegue. |
 | `docs/REVISION_ANTES_DEL_COMMIT.md` | P, 1–114 | Revisión local; rutas/líneas/tipos sin valores, objetos/referencias internas sin commit, comprobaciones y lista de archivos editados. |
-| `docs/GUIA_DEL_CODIGO.md` | P, 1–688 | Guía final; inventario, cuatro preguntas, cinco recorridos, entrevista, demo, mejoras y evidencia. |
+| `docs/GUIA_DEL_CODIGO.md` | P, 1–819 | Guía final; inventario, cuatro preguntas, cinco recorridos, entrevista, demo, mejoras y evidencia. |
 
 ### Archivos generados que seguimos usando
 
@@ -341,9 +348,9 @@ Las referencias cortas remiten al archivo único de ese nombre en el inventario.
 - **¿Por qué existe?** Las pruebas de integración deben poder preparar tablas sin tocar portal_campanas ni otras bases del usuario.
 - **¿Qué pasaría si la quito?** Una configuración heredada podría dirigir RefreshDatabase a una base equivocada. El usuario portal_tests tiene permisos únicamente en su base, como segunda barrera.
 
-### 23. Imagen por etapas — Dockerfile:2–39
+### 23. Imagen por etapas — Dockerfile:2–42
 
-- **¿Qué hace?** 2–7 compila React; 9–17 instala PHP/Apache/extensiones; 19–25 instala vendor sin dev; 27–39 copia solo artefactos y define arranque/healthcheck.
+- **¿Qué hace?** 2–7 compila React; 9–19 instala PHP/Apache/extensiones y grupo de secretos; 21–27 instala vendor sin dev; 29–42 copia solo artefactos y define arranque/healthcheck, cookies Secure y migración desactivada por defecto.
 - **¿De dónde viene el dato?** Del código y lockfiles, sin .env del host. La etapa final recibe las variables solo al ejecutarse.
 - **¿Por qué existe?** Une React/Laravel en un dominio y evita ejecutar Node/Vite/Composer en producción. Solo storage/bootstrap/cache son escribibles por www-data.
 - **¿Qué pasaría si la quito?** Sin dist no se sirve React; sin pdo_mysql no hay driver; sin chown falla la escritura de caché/vistas. Instalar dependencias dev en la final aumenta tamaño/superficie sin necesidad.
@@ -355,14 +362,14 @@ Las referencias cortas remiten al archivo único de ese nombre en el inventario.
 - **¿Por qué existe?** Ejecuta el portal sin sustituir XAMPP ni publicar DB; conserva datos y APP_KEY tras recrear contenedores.
 - **¿Qué pasaría si la quito?** Sin volumen se pierden datos al eliminar el contenedor; sin claves estables no se descifra 2FA. Eliminar solo depends_on deja una carrera de arranque. Usar down con eliminación de volúmenes destruiría esa persistencia.
 
-### 25. Runtime y mismo origen — entrypoint.sh:4–21, apache.conf:1–18 y php.ini:1–5
+### 25. Runtime y mismo origen — entrypoint.sh:4–31, apache.conf:1–28 y php.ini:1–5
 
 - **¿Qué hace?** Valida variables/PORT, escribe Listen, cachea configuración como www-data y exec inicia Apache; public/index.html precede a index.php y rewrite conserva /api.
 - **¿De dónde viene el dato?** De variables de ejecución y de los archivos compilados. Apache hereda PORT, incluido el 10000 esperado en Render.
-- **¿Por qué existe?** La imagen no debe cachear claves en el build ni regenerarlas/migrar en cada arranque; el document root no debe exponer la raíz Laravel.
+- **¿Por qué existe?** La imagen no debe cachear claves en el build ni regenerarlas. La migración se controla por plan; el document root no debe exponer la raíz Laravel.
 - **¿Qué pasaría si la quito?** Sin Listen dinámico Render puede no detectar el servicio; sin índice HTML la raíz mostraría la bienvenida Laravel. Desactivar rewrite rompe rutas; servir la raíz del backend arriesga archivos privados. OPcache sin timestamps exige reconstruir la imagen para cambiar código.
 
-### 26. Exclusiones y HTTPS reenviado — .gitignore:1–12, .dockerignore:1–15 y trustedproxy.php:3–6
+### 26. Exclusiones y HTTPS reenviado — .gitignore:1–13, .dockerignore:1–15 y trustedproxy.php:3–6
 
 - **¿Qué hace?** Excluye secretos/dependencias/cachés del repositorio/contexto y configura qué proxies puede reconocer Laravel.
 - **¿De dónde viene el dato?** De patrones de archivos y TRUSTED_PROXIES explícito; en local queda vacío y en Render sería el borde controlado.
@@ -653,7 +660,7 @@ no su esquema; no se aplicaron nuevamente. Las referencias de esta guía se reca
 La plantilla backend/.env.example deja la contraseña vacía; los entornos locales se conservaron.
 
 El inventario mantiene el propósito y las líneas de cada archivo. En las reglas de exclusión,
-.gitignore:14–48 y .dockerignore:16–44 añaden material privado, respaldos y salidas de herramientas.
+.gitignore:15–49 y .dockerignore:16–44 añaden material privado, respaldos y salidas de herramientas.
 Los hallazgos, sus ubicaciones y la lista completa de archivos editados están en
 [REVISION_ANTES_DEL_COMMIT.md](REVISION_ANTES_DEL_COMMIT.md); no contiene valores de secretos.
 En la revisión previa no había archivos rastreados ni commits; se conservaron cuatro blobs locales de una plantilla anterior,
@@ -686,3 +693,127 @@ la configuración global se conserva y no se publican referencias internas de Co
 La publicación del código se autorizó después de la revisión local. El repositorio es
 https://github.com/juan-p0422/portal-aprobacion-campanas. Se conserva la guía de estudio y sus ejemplos
 ficticios; el despliegue de la aplicación y la conexión externa de Render continúan pendientes.
+
+## Preparación adicional para Render: código y decisiones
+
+Esta revisión conserva el frontend, los controladores, políticas y migraciones existentes.
+Los archivos editados y nuevos de infraestructura/documentación están incluidos en el inventario.
+El procedimiento operativo está en [DESPLIEGUE_RENDER.md](DESPLIEGUE_RENDER.md); no se añadió
+render.yaml porque todavía no se eligieron plan/región/proveedor y no se crean recursos aquí.
+
+### 27. Recarga de React — docker/apache.conf:4–21
+
+- **¿Qué hace?** 6–12 restringe el fallback a GET/HEAD con Accept: text/html, sin extensión,
+  fuera de api/sanctum/up/storage/assets y sin archivo/directorio físico. 13 sirve index.html;
+  19–21 mantiene denegados los archivos ocultos.
+- **¿De dónde viene el dato?** Del método, cabeceras y URI del navegador; el HTML procede del
+  dist que Dockerfile:35 copia a public. Sus bundles usan rutas absolutas /assets.
+- **¿Por qué existe?** Una recarga de /campanas debe cargar React en el mismo dominio;
+  fetch de la API debe continuar hasta public/index.php y Laravel.
+- **¿Qué pasaría si la quito?** Sin fallback una navegación profunda devuelve 404. Sin sus
+  condiciones, una API inexistente podría devolver HTML 200 y esconder errores. Esta regla no
+  implementa un router de detalles: React todavía selecciona campañas mediante useState.
+
+### 28. Migraciones según el plan — docker/entrypoint.sh:2–31
+
+- **¿Qué hace?** 4–9 exige variables sin imprimirlas; 10–17 valida PORT; 19 escribe Listen
+  0.0.0.0; 20 genera config:cache. 22–30 solo aplica migraciones si la variable es true y el
+  comando es apache2-foreground. 31 reemplaza el shell por Apache. set -e en 2 aborta si falla.
+- **¿De dónde viene el dato?** De las variables de Render en ejecución. Con pre-deploy se deja
+  false; sin esa función puede elegirse true para una única instancia controlada.
+- **¿Por qué existe?** No incrusta configuración privada al construir. La alternativa permite
+  aplicar pendientes antes de escuchar HTTP sin exponer un endpoint migrador ni ejecutar seeds.
+- **¿Qué pasaría si la quito?** Sin config:cache se pierde la configuración preparada para ese
+  entorno; sin cortar ante fallo Apache podría arrancar con un esquema incompleto. Quitar la
+  comprobación del comando haría migrar incluso una consulta CLI. No hay bloqueo distribuido de
+  migraciones: para varias instancias se necesita pre-deploy o ejecución externa coordinada.
+
+### 29. Valores de producción — Dockerfile:29–42 y .env.production.example:1–31
+
+- **¿Qué hace?** Dockerfile:30–33 fija production, debug=false, logs stderr, sesión/caché DB,
+  cookies Secure y SameSite lax; las claves no están definidas en la imagen. Dockerfile:14–15
+  agrega www-data al grupo 1000 para leer la CA montada por Render. La plantilla enumera
+  APP_URL/APP_KEY y DB_*; 17–18 permite la CA y 30–31 documenta el interruptor de migración.
+- **¿De dónde viene el dato?** Los valores predeterminados vienen de la imagen; Render aporta
+  secretos, dominio, host/puerto/usuario de DB y CA al ejecutar. config/database.php:45–63 lee DB_*.
+- **¿Por qué existe?** XAMPP usa backend/.env y host local; Compose usa DNS database; producción
+  usa DNS externo y TLS. Sesiones y caché sobreviven al contenedor porque se guardan en DB.
+- **¿Qué pasaría si la quito?** Sin APP_KEY estable no se descifran secretos 2FA; sin Secure la
+  cookie podría viajar por HTTP; con debug=true se exponen detalles. Sin grupo 1000 podría fallar
+  la lectura del Secret File de la CA. Cambiar el puerto de XAMPP
+  no cambia el puerto externo. VITE_* nunca debe contener contraseñas: se compila para el navegador.
+
+### 30. Base aislada de ensayo — compose.render-test.yaml:1–54
+
+- **¿Qué hace?** 1 separa el proyecto; 9 publica solo HTTP loopback; 12–22 usa producción y DB
+  portal_campanas_render_testing; 26 permite HTTP exclusivamente en el ensayo. 30 prueba la
+  migración al arrancar. 36–54 fija MariaDB 10.11.20, espera salud y conserva un volumen propio.
+- **¿De dónde viene el dato?** De .env.render-test, creado desde .env.render-test.example:1–6.
+  .gitignore:1–7 permite la plantilla y excluye el archivo privado; .dockerignore:45–48 excluye
+  los scripts/Compose de ensayo, además de todos los .env en 2.
+- **¿Por qué existe?** Permite probar la imagen sin editar el .env de XAMPP ni usar la base del
+  Compose normal. La DB no tiene puerto publicado y el nombre/usuario son exclusivos.
+- **¿Qué pasaría si la quito?** Reutilizar el volumen normal mezclaría datos del ensayo con la
+  demo. Copiar Secure=false a Render impediría la configuración HTTPS prevista; no se hace.
+
+### 31. Claves privadas y fixtures — scripts/configure-render-test.ps1:1–24 y scripts/render-fixtures.php:7–41
+
+- **¿Qué hace?** El helper conserva el archivo existente en 4–7, genera bytes criptográficos
+  en 9–15 y guarda cuatro claves sin mostrarlas en 17–24. El PHP comprueba driver, host y base/
+  usuario reales en 11–19; 30–40 rechaza cuentas ajenas y crea las tres ficticias en transacción.
+- **¿De dónde viene el dato?** Del generador del sistema, la plantilla y consultas DATABASE()/
+  CURRENT_USER() de la conexión real; los nombres/emails de 26–28 son ficticios.
+- **¿Por qué existe?** No basta comprobar el nombre del archivo de entorno: la conexión podría
+  resolver otra base. Los fixtures se ejecutan explícitamente por stdin y no entran en la imagen.
+- **¿Qué pasaría si la quito?** Sin guardas se podrían insertar cuentas en otra base. Sin
+  conservar claves, un segundo ensayo dejaría cuentas/2FA ilegibles. No sirve como alta inicial
+  productiva: esa administración segura sigue pendiente; el seeder existente rechaza producción.
+
+### 32. Ensayo HTTP — scripts/test-render.mjs:4–108
+
+- **¿Qué hace?** 4–25 vincula puerto, contenedor y DB exclusiva antes de escribir. client en
+  27–47 conserva cookies separadas y toma XSRF-TOKEN actual; login en 49–54 usa sesión real.
+  56–71 verifica salud/SPA/assets/errores/CSRF. 73–108 recorre tres cuentas, cambios y aprobación.
+- **¿De dónde viene el dato?** De variables privadas del ensayo, Docker Compose y respuestas
+  HTTP reales; el identificador de campaña viene del POST, no de un ID fijo de la demo.
+- **¿Por qué existe?** PHPUnit prueba reglas, pero este ensayo detecta fallos de Apache,
+  bundles, cookies y configuración de una imagen production sin dependencias de desarrollo.
+- **¿Qué pasaría si la quito?** Un build correcto no detectaría una recarga 404 ni una cookie
+  que impida login. No se desactiva el límite de login: repetir antes de un minuto puede dar 429.
+  No sustituye navegador gráfico, TLS externo ni la prueba física de 2FA.
+
+### Recorrido concreto en la imagen
+
+1. Al abrir /campanas, Apache:6–13 sirve public/index.html y su bundle de React.
+2. App.jsx:10–32 consulta /api/health mediante el fetch central; Apache conserva /api para
+   public/index.php. HealthController.php:14–27 ejecuta SELECT 1 y responde JSON sin credenciales.
+3. El usuario entra en el portal y el flujo de sesión/2FA descrito arriba llega a Fortify.
+   SESSION_DRIVER=database guarda la sesión en la base externa; CSRF sigue siendo obligatorio.
+4. Las acciones de campaña recorren las mismas rutas, políticas y transacciones ya documentadas.
+   No hay una API distinta para Render ni una URL fija en componentes.
+
+Ejemplo reproducible: sigue el bloque de ensayo de DESPLIEGUE_RENDER.md. Crea una campaña ficticia,
+solicita cambios, corrige y aprueba; la segunda aprobación da 409 y queda un solo evento approved.
+Pregunta de entrevista: ¿por qué /up=200 no garantiza que la aplicación pueda guardar campañas?
+Respuesta: prueba el proceso HTTP; /api/health consulta DB y el ensayo de aprobación además verifica
+sesión, CSRF, permisos y escritura transaccional, que son comprobaciones distintas.
+
+### Resultado de esta preparación local
+
+Build Docker correcto y ensayo HTTP completo pasado, también después de recrear app conservando
+la DB. Nueve migraciones aplicadas, ninguna pendiente. Confirmados APP_ENV=production,
+APP_DEBUG=false y Secure=true en la configuración de la imagen (el ensayo HTTP usa su excepción
+loopback). No hay .env ni tests en la imagen. React lint/build y formato de fixture PHP correctos;
+Laravel: 39 pruebas/335 aserciones, incluida verificación de 2FA, solo en portal_campanas_testing.
+La imagen final se reconstruyó y se comprobó que www-data puede leer un archivo de ensayo
+propiedad del grupo 1000 con modo 640, como preparación para los Secret Files de Render.
+
+Se consultaron sin escribir las bases principales: XAMPP 10.4.32 y Compose 10.11.20 conservaron
+3 usuarios, 3 campañas y 5 eventos cada una. El Compose de ensayo quedó detenido con volumen y
+entorno privado conservados. No se creó servicio, cambió visibilidad, ejecutó seed productivo ni
+se hizo push. La configuración Git local conserva correo noreply; se prepara un commit local.
+
+Límites pendientes: proveedor/plan, alta inicial segura, TLS real a DB, dominio HTTPS, ejecución
+real de pre-deploy, teléfono autenticador y restauración de respaldo. El modo de migración al
+arrancar requiere una única instancia; la UI no tiene navegación por ID en URL ni datos iniciales
+automáticos de producción. Los pasos oficiales vigentes están enlazados en DESPLIEGUE_RENDER.md.
