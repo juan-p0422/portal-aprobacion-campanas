@@ -8,7 +8,11 @@ Stack: React con JavaScript y Vite, API REST Laravel, autenticación SPA con San
 y MySQL/MariaDB. La cuenta de Agencia puede activar 2FA con una app autenticadora y recuperación.
 Entorno actual: Windows con XAMPP y MariaDB 10.4.32, confirmado con SELECT VERSION().
 Repositorio público: [portal-aprobacion-campanas](https://github.com/juan-p0422/portal-aprobacion-campanas).
-El [plan por etapas](docs/PLAN_DEL_PROYECTO.md) indica lo pendiente; la aplicación aún no está desplegada en Render.
+**Demo:** [Portal de Aprobación de Campañas](https://portal-aprobacion-campanas-demo.onrender.com).
+Versión de aplicación desplegada: 4f425e2, en un único Web Service Docker Free con MariaDB interna.
+Las cuentas ficticias requieren contraseñas privadas; no hay credenciales públicas de acceso.
+La instancia puede tardar en despertar y pierde cambios/sesiones/alta de 2FA al recrearse.
+El [plan por etapas](docs/PLAN_DEL_PROYECTO.md) y [despliegue](docs/DESPLIEGUE_RENDER.md) registran pruebas y pendientes.
 
 ## Inicio rápido con MySQL de XAMPP
 
@@ -77,7 +81,7 @@ Están implementados login/logout, 2FA activable de Agencia, permisos de ambos r
 filtro/paginación, alta/edición, revisión, cambios, reenvío, aprobación e historial transaccional.
 Docker Compose es una segunda opción local, documentada en [Docker y Render](docs/DOCKER_Y_RENDER.md).
 
-Quedan pendientes el despliegue real de la demo Free en Render y la comprobación de HTTPS público.
+La demo Free está desplegada y se comprobó por HTTPS público el login y el flujo de campañas.
 La demo reúne React, Laravel y MariaDB en un contenedor efímero: recrearlo pierde cambios y 2FA. También falta validar el autenticador en un teléfono real y automatizar
 la prueba E2E del navegador. No hay adjuntos, notificaciones ni autoguardado en esta versión.
 La preparación del commit no publica el proyecto ni crea servicios externos.
@@ -778,14 +782,15 @@ etapa solo carga una base vacía; repetirlo conserva contraseñas, permisos, his
 
 Resultados actuales: imagen construida y recorridos HTTP pasados en ambos contenedores; React
 lint/build, formato PHP y 41 pruebas/341 aserciones de Laravel en la base exclusiva de pruebas.
-No se creó un servicio ni se hizo push. Pendientes: Render real, HTTPS y autenticador físico.
+La versión 4f425e2 se publicó y desplegó después de esta preparación; el resultado público está al inicio.
+Queda pendiente la comprobación con un autenticador físico.
 
 Los siguientes resultados del paso 6 son históricos, anteriores al cambio de plan:
 
 Se comprobaron build real, migraciones normales, HTTP/cookies/CSRF, aislamiento del Cliente,
 persistencia tras recrear contenedores y PORT=10000 con proxy HTTPS simulado.
 También pasaron 39 pruebas/335 aserciones, lint/build y formato PHP. XAMPP conservó sus datos.
-La guía registra las líneas de los archivos añadidos. No se crearon servicios ni se publicó nada.
+La guía registra las líneas de los archivos añadidos. En esa comprobación local aún no se habían creado servicios ni publicado el código.
 El plan vigente cancela la base externa; el ensayo Free y sus límites están en DESPLIEGUE_RENDER.md.
 
 Pregunta: ¿por qué el volumen no reemplaza una copia de seguridad?
@@ -805,8 +810,9 @@ en XAMPP y Compose, además de las respuestas HTTP de React, proxy y salud. No s
 migraciones ni semillas sobre las bases del portal. Cada base conservó 3 usuarios, 3 campañas y 5 eventos.
 Las pruebas que reinician tablas siguen limitadas a portal_campanas_testing y portal_tests.
 
-Pendientes vigentes: desplegar la demo Free y comprobar dominio/HTTPS. Una versión con datos
-persistentes requerirá otro plan de arquitectura; la demo actual acepta su pérdida al recrearse. No se crearon servicios ni se publicó el repositorio o la aplicación.
+Demo Free y dominio/HTTPS comprobados después del paso 7. Una versión con datos
+persistentes requerirá otro plan de arquitectura; la demo actual acepta su pérdida al recrearse.
+Los resultados históricos de esa revisión preceden a la publicación y al despliegue autorizados.
 El guion es reproducible; no se ejecutó una nueva demo desde el navegador ni se escaneó un QR en este paso.
 
 ## Revisión local antes de preparar el primer commit

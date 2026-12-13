@@ -133,13 +133,13 @@ Los lockfiles son generados: se explica qué fijan, sin atribuirnos el código d
 | `scripts/configure-render-test.ps1` | P, 1–24 | 1–7 conserva entorno existente; 9–15 genera aleatoriedad; 17–24 completa cuatro claves, guarda UTF-8 y no las imprime. |
 | `scripts/render-fixtures.php` | P, 1–41 | 7–9 arranca Laravel del contenedor; 11–19 comprueba base/usuario reales antes de escribir; 21–29 clave y cuentas ficticias; 30–40 rechaza cuentas ajenas y crea fixtures en transacción; 41 confirmación sin datos privados. |
 | `scripts/test-render.mjs` | P, 1–161 | 4–35 guardas de contenedor/puerto/DB; 37–57 cliente cookies/CSRF; 59–64 login; 66–82 salud/SPA/errores; 84–115 flujo y permisos; 116–138 2FA/logout; 139–161 reinicio con comparación del dominio. |
-| `docs/DESPLIEGUE_RENDER.md` | P, 1–178 | Plan vigente Free, pérdida de datos, arranque interno, secretos, Blueprint futuro, dos contenedores de ensayo y resultados. |
+| `docs/DESPLIEGUE_RENDER.md` | P, 1–209 | Plan vigente Free, pérdida de datos, arranque interno, secretos, Blueprint futuro, dos contenedores de ensayo y resultados. |
 | `.gitattributes` | P, 1–1 | 1 mantiene LF en scripts sh para Linux aunque se trabaje en Windows. |
-| `README.md` | P, 1–818 | Requisitos, arranque, endpoints, ejemplos y resultados por etapa; bloque final del paso 7 describe esta revisión. |
+| `README.md` | P, 1–824 | 11–15 URL/versión de demo y pérdida de datos; requisitos, arranque, endpoints y resultados históricos por etapa. |
 | `docs/DOCKER_Y_RENDER.md` | P, 1–154 | Conexiones locales y Compose con volumen; sección final distingue production de render-demo y remite al plan Free vigente. |
-| `docs/PLAN_DEL_PROYECTO.md` | P, 1–70 | Etapas implementadas y plan vigente de demo Free con MariaDB interna; conserva XAMPP y marca despliegue real pendiente. |
+| `docs/PLAN_DEL_PROYECTO.md` | P, 1–73 | Etapas implementadas y plan vigente de demo Free con MariaDB interna; conserva XAMPP y marca despliegue real pendiente. |
 | `docs/REVISION_ANTES_DEL_COMMIT.md` | P, 1–114 | Revisión local; rutas/líneas/tipos sin valores, objetos/referencias internas sin commit, comprobaciones y lista de archivos editados. |
-| `docs/GUIA_DEL_CODIGO.md` | P, 1–868 | Guía final; inventario, cuatro preguntas, cinco recorridos, entrevista, demo, mejoras y evidencia. |
+| `docs/GUIA_DEL_CODIGO.md` | P, 1–904 | Guía final; inventario, cuatro preguntas, cinco recorridos, entrevista, demo, mejoras y evidencia. |
 | `backend/app/Http/Controllers/ReadinessController.php` | P, 1–22 | 12–20 SELECT 1, JSON mínimo 200 o 503 sin detalle privado. |
 | `backend/tests/Feature/ReadinessTest.php` | P, 1–22 | 12–16 éxito y JSON exacto; 18–22 error SQL simulado con respuesta 503 sin excepción. |
 | `backend/database/seeders/EmbeddedDemoSeeder.php` | P, 1–62 | 16–22 verifica modo/entorno y DB/cuenta reales; 24–28 conserva una base usada; 30–40 valida claves y crea usuarios; 42–61 campañas e historial en una transacción. |
@@ -635,8 +635,8 @@ No hubo cambios funcionales; solo revisión y documentación. No se publicó rep
 
 ### Pendiente para Render y límites restantes
 
-El plan actual cancela la base externa y usa un Web Service Free con MariaDB interna. Falta
-crear el servicio cuando se autorice y comprobar HTTPS/dominio, cuotas y autenticador físico.
+El plan actual cancela la base externa y usa un Web Service Free con MariaDB interna. El servicio
+y HTTPS/dominio ya se comprobaron; faltan autenticador físico y pruebas de carga.
 No hay disco ni pre-deploy: el contenedor inicializa y migra su propia base efímera. Recrearlo
 pierde cambios y alta 2FA, como explica DESPLIEGUE_RENDER.md.
 El healthcheck /up no prueba DB/TLS; /api/health prueba conexión, no acredita por sí solo cifrado o políticas.
@@ -703,7 +703,7 @@ la configuración global se conserva y no se publican referencias internas de Co
 
 La publicación del código se autorizó después de la revisión local. El repositorio es
 https://github.com/juan-p0422/portal-aprobacion-campanas. Se conserva la guía de estudio y sus ejemplos
-ficticios; el despliegue real de la demo Free en Render continúa pendiente.
+ficticios; el despliegue real posterior se registra al final de esta guía.
 
 ## Demo Free de un solo contenedor: revisión vigente
 
@@ -864,5 +864,41 @@ Se rechazó el arranque sin una clave requerida; al apagar MariaDB el supervisor
 salió con error. Lint/build de React y formato PHP pasaron; Laravel pasó 41 pruebas/341 aserciones
 en portal_campanas_testing. No se reinició la base de XAMPP ni se usaron datos reales.
 
-Pendientes: crear/desplegar el servicio cuando se autorice, HTTPS público, cuotas Free, autenticador
-físico y carga concurrente. La demo no es persistente; no hay push ni servicios externos creados.
+Al cerrar aquella preparación local todavía faltaban servicio/HTTPS, cuotas, autenticador físico
+y carga concurrente. El despliegue autorizado se verificó después, como registra el bloque siguiente.
+
+## Comprobación del despliegue público autorizado
+
+Demo: https://portal-aprobacion-campanas-demo.onrender.com
+Versión de aplicación: 4f425e2e61fca86a409f42ec7db67fb72958225c, rama main del repositorio público.
+Las variables privadas se cargaron desde el archivo local .env.render ignorado, directamente al
+panel. No se modificaron las reglas ni el código para desplegar. Esta revisión solo actualiza
+README.md (enlace/estado), DESPLIEGUE_RENDER.md (evidencia/repetición), PLAN_DEL_PROYECTO.md
+(estado) y esta guía (traza y números de línea); la versión ejecutada sigue siendo la de Docker.
+
+Recorrido real en el navegador: Agencia creó una campaña ficticia para Aurora, la envió; Aurora
+solicitó cambios con comentario; Agencia corrigió y reenvió; Aurora aprobó. Tras recargar y volver
+al detalle se conservaron los seis eventos. Nube vio únicamente Temporada Nube, sin campañas de
+Aurora. La ruta directa /campanas también cargó React y mostró conexión exitosa con la misma API.
+
+Una comprobación HTTP separada confirmó /api/ready=200 con solo status, conexión a DB, sesión
+Secure/HttpOnly/SameSite=lax y CSRF ausente=419. Un cliente ajeno obtuvo 403 al consultar o decidir
+la campaña. La segunda aprobación y la edición de aprobada devolvieron 409; siguieron existiendo
+seis eventos y un único approved. Login, logout y sesión cerrada=401 respondieron correctamente.
+Los valores de cookies, contraseñas y códigos no se imprimieron ni se guardaron en esta guía.
+
+La disponibilidad recorre routes/api.php:12 → ReadinessController.php:15 → SELECT 1 → JSON 200;
+una excepción PDO/SQL toma :18–19 y devuelve 503. La aprobación conserva el recorrido completo
+ruta/política/transacción documentado arriba: se ejecutó el mismo código con variables de Render.
+
+Render mostró Docker Free y Live. El log confirmó MariaDB, migraciones y health 200. Se verificó
+Hobby sin tarjeta y límite de compilaciones de US$0; no se habilitaron cargos ni servicios de pago.
+La espera inicial al visitar la URL correspondió al arranque en frío del plan Free.
+
+Pregunta de entrevista: ¿qué demuestra recargar el detalle después de aprobar?
+Respuesta: React volvió a consultar la API y recibió la aprobación y el historial de MariaDB;
+no dependían solo de useState. Eso no demuestra persistencia al recrear el contenedor efímero.
+
+Pendiente: probar el enrolamiento con una app autenticadora física en esa URL. Fortify y sus
+pruebas locales siguen disponibles; la cuenta pública se dejó sin 2FA activado. Una recreación
+pierde campañas modificadas, sesiones y el alta de 2FA; no se usan datos reales en esta demo.

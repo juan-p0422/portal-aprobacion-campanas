@@ -1,8 +1,14 @@
 # Demo Free en Render: un solo contenedor
 
 Plan vigente: React + Laravel + MariaDB en **un único Web Service Free**, sin Aiven,
-sin base externa, sin Compose y sin disco persistente. Preparación local del 12 de diciembre
-de 2026; este paso no sube commits ni crea el servicio. XAMPP se conserva sin cambios.
+sin base externa, sin Compose y sin disco persistente. Preparación y despliegue autorizado del
+12 de diciembre de 2026. XAMPP se conserva sin cambios.
+
+**Demo pública:** https://portal-aprobacion-campanas-demo.onrender.com
+
+**Commit de aplicación desplegado:** 4f425e2e61fca86a409f42ec7db67fb72958225c.
+El repositorio conserva su visibilidad pública. La revisión previa del historial y la imagen no
+mostró secretos; las variables privadas se introdujeron en el panel sin incluirlas en Git.
 
 ## Qué se conserva y qué se pierde
 
@@ -91,9 +97,10 @@ La imagen no contiene .env ni contraseñas; .dockerignore excluye archivos priva
 Render puede ofrecer variables como argumentos de compilación, pero este Dockerfile no declara
 ARG con secretos. [Docker en Render](https://render.com/docs/docker).
 
-## Crear el servicio en un paso futuro autorizado
+## Configuración utilizada al crear el servicio
 
-1. Publica únicamente la rama/commit revisados cuando se autorice. Este paso deja un commit local.
+1. Se publicó únicamente main con el commit revisado, sin force push ni etiquetas. Para repetir,
+   comprueba primero el servicio existente; no necesitas crear otro.
    El repositorio actual conserva su visibilidad pública anterior; el Blueprint también admite
    un repositorio privado autorizado mediante Git Provider, sin cambiar visibilidad aquí.
 2. Render → New → Blueprint → Git Provider → GitHub. Selecciona únicamente
@@ -170,8 +177,32 @@ para ensayar. El Compose habitual y los datos de XAMPP no participan en estas pr
 - Login, CSRF, aislamiento de clientes, flujo completo, historial, 2FA y carga idempotente verificados.
 - React lint/build y formato PHP correctos. Laravel: 41 pruebas/341 aserciones en su base exclusiva,
   incluidos 200/503 del nuevo health check sin detalles privados.
-- Pendientes: validación y despliegue reales en Render, HTTPS público, cuotas del workspace y
-  prueba con autenticador físico. No se hizo push, contrató nada ni creó servicio externo.
+- Despliegue real autorizado completado: Render confirmó Docker Free y Live con el commit 4f425e2.
+  El log confirmó MariaDB disponible, migraciones aplicadas y /api/ready=200. No hubo fallos que
+  exigieran cambiar el Dockerfile ni subir el plan.
+- Navegador público: React cargó por HTTPS; Agencia creó/envió, Aurora solicitó cambios,
+  Agencia editó/reenvió y Aurora aprobó. Una recarga conservó los seis eventos de la campaña.
+- Comprobación HTTP independiente: /api/ready=200 con JSON mínimo, DB conectada, /campanas=200,
+  login/logout y cookie Secure/HttpOnly/SameSite=lax, CSRF ausente=419, detalle/decisión de cliente
+  ajeno=403 y segunda aprobación/edición de aprobada=409, sin eventos duplicados.
+- Workspace comprobado antes de crear: Hobby, sin tarjeta, límite de compilaciones US$0,
+  horas/minutos/tráfico dentro de cuota y cargos acumulados US$0. No se añadió método de pago,
+  habilitaron cargos ni crearon base externa/disco/servicios de pago.
+- 2FA se conserva en el código y pasó pruebas locales con Fortify; la cuenta demo pública
+  permanece sin enrolar. Pendiente verificar el enrolamiento con teléfono físico en esa URL.
+
+## Repetir el despliegue existente
+
+1. Revisa main y el commit que quieres desplegar, sus secretos y las pruebas locales.
+2. En Render abre portal-aprobacion-campanas-demo → Manual Deploy → Deploy a specific commit.
+   Para repetir esta versión selecciona 4f425e2e61fca86a409f42ec7db67fb72958225c.
+3. Conserva plan Free, health /api/ready, Docker Command por defecto y variables privadas.
+   APP_KEY y contraseñas deben permanecer estables. No añadas discos ni otra base.
+4. Revisa Billing y el límite de gasto antes de iniciar; detente si se exige tarjeta o cargos.
+5. El redeploy pierde la base efímera y reconstruye la demo inicial. Comprueba Live, /api/ready,
+   HTTPS, login y una campaña ficticia. Mantén Auto-Deploy desactivado para controlar recreaciones.
+
+No se cambió la autenticación ni se publicaron credenciales para hacer estas comprobaciones.
 
 Pregunta de entrevista: ¿por qué sembrar solo si todas las tablas del dominio están vacías?
 Respuesta: el arranque recupera una demo nueva, pero repetirlo sobre la misma base conserva

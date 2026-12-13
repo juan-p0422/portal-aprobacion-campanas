@@ -5,7 +5,8 @@
 Stack: React con JavaScript y Vite, API REST Laravel y MySQL/MariaDB.
 Entorno Windows actual: XAMPP con PHP 8.2 y MariaDB 10.4.32, conexión mysql y PDO MySQL.
 Se conserva el código existente. Cada etapa se ejecuta solo cuando el usuario la solicita.
-Están completados los pasos 1–7: XAMPP y Compose son alternativas locales; no hay despliegue externo.
+Están completados los pasos 1–7. XAMPP y Compose siguen como alternativas locales; la demo Free
+está desplegada en https://portal-aprobacion-campanas-demo.onrender.com con la versión 4f425e2.
 
 ## Flujo del portal
 
@@ -55,16 +56,18 @@ Paso 3 completado: API del flujo y eventos atómicos; repetir una aprobación da
 Paso 4 completado: formularios, filtro, carga, errores e historial actualizado sin recargar.
 Paso 5 completado: Fortify 1.45.0, pantalla de seguridad y recuperación. Falta escanear con un teléfono real.
 Paso 6 completado: Compose aislado de XAMPP, volumen de datos y Dockerfile de producción.
-La guía de Docker/Render documenta la demo Free interna; no se crearon ni contrataron servicios.
+La guía de Docker/Render documenta la demo Free interna; el despliegue posterior autorizado creó
+únicamente un Web Service Free, sin base externa, disco ni contratación de un plan de pago.
 Paso 7 completado: revisión del código, guía final, guion de tres minutos y comprobaciones disponibles.
-El despliegue y la comprobación real de Render siguen pendientes de autorización.
+Despliegue autorizado completado con 4f425e2: Live, HTTPS, login y flujo completo comprobados.
 
 Preparación vigente de Render: render.yaml define un solo Web Service Free, sin discos ni servicios
 adicionales. La etapa final del Dockerfile incluye MariaDB, arranque limitado, migraciones normales
 y datos ficticios solo si la base está vacía; conserva usuarios, roles, contraseñas e historial existentes.
 Las pruebas usan dos contenedores nuevos sin volúmenes y 512 MB; también comprueban 2FA y reinicio.
 Las modificaciones y el alta de 2FA se pierden al recrear la instancia de Render; no se alojan datos reales.
-Pendientes: creación autorizada del servicio, HTTPS real, cuotas Free y autenticador físico.
+Pendientes: autenticador físico en la demo y carga concurrente. Mantener seguimiento de cuotas
+Free y límite de gasto; las pruebas de este despliegue conservaron el plan y no añadieron tarjeta.
 
 La demo usa MariaDB 10.11 mantenida; revisa soporte de PHP/Laravel antes del despliegue real.
 La base de XAMPP se usa únicamente como entorno local.
